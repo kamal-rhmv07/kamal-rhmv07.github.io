@@ -595,6 +595,35 @@ body.has-reveal .word-reveal.is-visible .word-reveal-word {
   line-height: 1.5;
 }
 
+.timeline-title-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.45rem 0.8rem;
+  margin-bottom: 0.55rem;
+}
+
+.timeline-title-row h3 {
+  margin: 0;
+}
+
+.timeline-badge {
+  display: inline-flex;
+  align-items: center;
+  min-height: 1.65rem;
+  padding: 0.2rem 0.55rem;
+  border: 1px solid #4a4a4a;
+  border-radius: 999px;
+  color: var(--muted);
+  font-family: "Consolas", "Courier New", monospace;
+  font-size: 0.65rem;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  line-height: 1.3;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
 .timeline-entry p {
   margin: 0;
   color: #bcbcbc;
