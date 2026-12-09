@@ -3,6 +3,7 @@
   --white: #f7f7f5;
   --muted: #9a9a9a;
   --line: #262626;
+  --accent: #4da3ff;
   --header: 4.25rem;
   --max: 1400px;
   --font: "Bebas Neue", "Arial Narrow", Impact, sans-serif;
@@ -110,12 +111,22 @@ p {
 }
 
 .site-nav a::after {
-  content: none;
+  content: "";
+  position: absolute;
+  right: 0;
+  bottom: 0.85rem;
+  left: 0;
+  height: 1px;
+  background: var(--accent);
+  transform: scaleX(0);
+  transform-origin: right;
+  transition: transform 180ms ease;
 }
 
 .site-nav a:hover::after,
 .site-nav a[aria-current="page"]::after {
-  content: none;
+  transform: scaleX(1);
+  transform-origin: left;
 }
 
 .site-nav a[aria-current="page"] {
@@ -227,6 +238,7 @@ main {
   overflow: hidden;
   border: 1px solid #3a3a3a;
   background: #111;
+  box-shadow: 0 0 32px color-mix(in srgb, var(--accent) 12%, transparent);
   opacity: 0;
   transform: translateY(18px);
   transition:
@@ -269,7 +281,7 @@ main {
 
 .section-label {
   margin-bottom: clamp(2.5rem, 5vw, 4.5rem);
-  color: var(--muted);
+  color: var(--accent);
   font-size: 0.75rem;
   font-weight: 800;
   letter-spacing: 0.24em;
@@ -369,7 +381,8 @@ main {
 }
 
 .action-button-primary:hover {
-  background: #d8d8d8;
+  border-color: var(--accent);
+  background: var(--accent);
 }
 
 .action-button-secondary {
@@ -378,8 +391,8 @@ main {
 }
 
 .action-button-secondary:hover {
-  background: var(--white);
-  color: var(--black);
+  border-color: var(--accent);
+  color: var(--accent);
 }
 
 .page {
@@ -476,7 +489,7 @@ main {
 
 .about-section-title {
   margin: 0 0 1.5rem;
-  color: var(--white);
+  color: var(--accent);
   font-family: var(--font);
   font-size: clamp(2.5rem, 5vw, 4.5rem);
   font-weight: 400;
@@ -544,7 +557,7 @@ body.has-reveal .word-reveal.is-visible .word-reveal-word {
   bottom: 0.4rem;
   left: 0.35rem;
   width: 1px;
-  background: #4a4a4a;
+  background: var(--accent);
 }
 
 .timeline-entry {
@@ -558,9 +571,9 @@ body.has-reveal .word-reveal.is-visible .word-reveal-word {
   left: -2.25rem;
   width: 0.75rem;
   height: 0.75rem;
-  border: 2px solid var(--white);
+  border: 2px solid var(--accent);
   border-radius: 50%;
-  background: var(--black);
+  background: var(--accent);
 }
 
 .timeline-entry h3,
@@ -607,7 +620,7 @@ body.has-reveal .word-reveal.is-visible .word-reveal-word {
 
 .achievement-number {
   margin: 0 0 0.75rem;
-  color: var(--white);
+  color: var(--accent);
   font-family: var(--font);
   font-size: clamp(5rem, 10vw, 8rem);
   line-height: 0.85;
@@ -696,12 +709,14 @@ body.has-reveal .word-reveal.is-visible .word-reveal-word {
   text-transform: uppercase;
   transition:
     color 180ms ease,
+    border-color 180ms ease,
     background-color 180ms ease;
 }
 
 .online-button:hover {
-  background: var(--white);
-  color: var(--black);
+  border-color: var(--accent);
+  background: transparent;
+  color: var(--accent);
 }
 
 body.has-reveal .reveal-up {
@@ -757,7 +772,7 @@ body.has-reveal .reveal-up.is-visible {
 }
 
 .social-link:hover {
-  color: var(--white);
+  color: var(--accent);
   transform: translateY(-2px);
 }
 
