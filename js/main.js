@@ -1,0 +1,194 @@
+const menuToggle = document.querySelector(".menu-toggle");
+const siteNav = document.querySelector(".site-nav");
+
+if (menuToggle && siteNav) {
+  menuToggle.addEventListener("click", () => {
+    const isOpen = siteNav.classList.toggle("is-open");
+    menuToggle.setAttribute("aria-expanded", String(isOpen));
+    menuToggle.textContent = isOpen ? "Close" : "Menu";
+  });
+
+  siteNav.addEventListener("click", (event) => {
+    if (event.target.closest("a")) {
+      siteNav.classList.remove("is-open");
+      menuToggle.setAttribute("aria-expanded", "false");
+      menuToggle.textContent = "Menu";
+    }
+  });
+}
+
+const year = document.querySelector("#year");
+if (year) {
+  year.textContent = String(new Date().getFullYear());
+}
+
+const nameElement = document.querySelector(".hero-name");
+const heroPhoto = document.querySelector(".hero-photo");
+const heroMeta = document.querySelector(".hero-meta");
+const heroScrollContent = document.querySelector(".hero-scroll-content");
+const whatCards = document.querySelectorAll(".what-card");
+
+if (nameElement) {
+  const name = "KAMAL RAHIMOV";
+  const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  nameElement.textContent = "";
+
+  if (reduceMotion) {
+    nameElement.textContent = name;
+    heroMeta?.classList.add("is-visible");
+    heroPhoto?.classList.add("is-visible");
+  } else {
+    const letters = [...name].map((character, index) => {
+      const letter = document.createElement("span");
+      letter.className = "name-letter";
+      letter.setAttribute("aria-hidden", "true");
+      nameElement.appendChild(letter);
+
+      if (character === " ") {
+        letter.classList.add("name-space");
+        letter.textContent = "\u00a0";
+        return letter;
+      }
+
+      letter.textContent = character;
+      letter.style.animationDelay = `${index * 60}ms`;
+      return letter;
+    });
+
+    nameElement.setAttribute("aria-label", name);
+
+    window.setTimeout(() => {
+      heroMeta?.classList.add("is-visible");
+    }, 1250);
+
+    window.setTimeout(() => {
+      heroPhoto?.classList.add("is-visible");
+    }, 1750);
+  }
+}
+
+const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+let scrollFrame = 0;
+
+const updateHeroOnScroll = () => {
+  scrollFrame = 0;
+
+  if (!heroScrollContent || reducedMotion) {
+    return;
+  }
+
+  const progress = Math.min(window.scrollY / (window.innerHeight * 0.85), 1);
+  heroScrollContent.style.transform =
+    `translate3d(0, ${-progress * 44}px, 0) scale(${1 - progress * 0.055})`;
+  heroScrollContent.style.opacity = String(1 - progress * 0.78);
+};
+
+if (heroScrollContent && !reducedMotion) {
+  window.addEventListener("scroll", () => {
+    if (!scrollFrame) {
+      scrollFrame = window.requestAnimationFrame(updateHeroOnScroll);
+    }
+  }, { passive: true });
+  updateHeroOnScroll();
+}
+
+if (whatCards.length) {
+  if (reducedMotion || !("IntersectionObserver" in window)) {
+    whatCards.forEach((card) => card.classList.add("is-visible"));
+  } else {
+    const cardObserver = new IntersectionObserver((entries, observer) => {
+      entries.forEach((entry) => {
+        if (entry.isIntersecting) {
+          entry.target.classList.add("is-visible");
+          observer.unobserve(entry.target);
+        }
+      });
+    }, { threshold: 0.2 });
+
+    whatCards.forEach((card) => cardObserver.observe(card));
+  }
+}
+
+const aboutPage = document.querySelector(".about-page");
+
+if (aboutPage) {
+  const aboutTitle = aboutPage.querySelector(".about-title");
+
+  if (aboutTitle) {
+    const titleText = aboutTitle.textContent.trim();
+
+    if (reducedMotion) {
+      aboutTitle.textContent = titleText;
+    } else {
+      aboutTitle.textContent = "";
+      [...titleText].forEach((character, index) => {
+        const letter = document.createElement("span");
+        letter.className = character === " " ? "about-title-space" : "about-title-letter";
+        letter.setAttribute("aria-hidden", "true");
+        letter.textContent = character === " " ? "\u00a0" : character;
+
+        if (character !== " ") {
+          letter.style.animationDelay = `${index * 55}ms`;
+        }
+
+        aboutTitle.appendChild(letter);
+      });
+      aboutTitle.setAttribute("aria-label", titleText);
+    }
+  }
+
+  document.body.classList.add("has-reveal");
+
+  const wordRevealElements = aboutPage.querySelectorAll(".word-reveal");
+  wordRevealElements.forEach((element) => {
+    const text = element.textContent.trim();
+    const words = text.split(/\s+/);
+    const accessibleText = document.createElement("span");
+    const visualText = document.createElement("span");
+
+    accessibleText.className = "visually-hidden";
+    accessibleText.textContent = text;
+    visualText.className = "word-reveal-visual";
+    visualText.setAttribute("aria-hidden", "true");
+
+    words.forEach((word, index) => {
+      const wordElement = document.createElement("span");
+      wordElement.className = "word-reveal-word";
+      wordElement.style.transitionDelay = `${index * 24}ms`;
+      wordElement.textContent = word;
+      visualText.appendChild(wordElement);
+
+      if (index < words.length - 1) {
+        visualText.appendChild(document.createTextNode(" "));
+      }
+    });
+
+    element.replaceChildren(accessibleText, visualText);
+  });
+
+  aboutPage.querySelectorAll("[data-stagger]").forEach((group) => {
+    [...group.children].forEach((item, index) => {
+      if (item.classList.contains("reveal-up")) {
+        item.style.transitionDelay = `${index * 80}ms`;
+      }
+    });
+  });
+
+  const revealTargets = aboutPage.querySelectorAll(".word-reveal, .reveal-up");
+
+  if (reducedMotion || !("IntersectionObserver" in window)) {
+    revealTargets.forEach((element) => element.classList.add("is-visible"));
+  } else {
+    const aboutObserver = new IntersectionObserver((entries, observer) => {
+      entries.forEach((entry) => {
+        if (entry.isIntersecting) {
+          entry.target.classList.add("is-visible");
+          observer.unobserve(entry.target);
+        }
+      });
+    }, { threshold: 0.12, rootMargin: "0px 0px -6% 0px" });
+
+    revealTargets.forEach((element) => aboutObserver.observe(element));
+  }
+}
