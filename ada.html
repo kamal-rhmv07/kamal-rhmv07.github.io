@@ -12,6 +12,8 @@
   <link rel="stylesheet" href="css/ada.css">
   <script src="js/main.js" defer></script>
   <script src="js/minigames.js" defer></script>
+  <script src="js/guide.js" defer></script>
+  <script src="js/npc-sprites.js" defer></script>
   <script src="js/ada.js" defer></script>
 </head>
 <body>
@@ -41,9 +43,9 @@
         <p class="quest-title"><span class="quest-icon" aria-hidden="true">✦</span> Quest</p>
         <p class="quest-goal" id="quest-goal">Scan your student card</p>
         <div class="badge-slots" id="badge-slots" aria-label="Project badges" hidden>
-          <span class="badge-slot" data-badge="logic" aria-label="Logic Gates badge">🔌 <span>Logic Gates</span></span>
-          <span class="badge-slot" data-badge="robotics" aria-label="Robotics badge">🤖 <span>Robotics</span></span>
-          <span class="badge-slot" data-badge="ai" aria-label="Hour of AI badge">🎓 <span>Hour of AI</span></span>
+          <span class="badge-slot" data-badge="logic" aria-label="Logic Gates badge: B011 MakerSpace, Floor 2">🔌 <span>Logic Gates</span><small>B011 MakerSpace, Floor 2</small></span>
+          <span class="badge-slot" data-badge="robotics" aria-label="Robotics badge: B011 MakerSpace, Floor 2">🤖 <span>Robotics</span><small>B011 MakerSpace, Floor 2</small></span>
+          <span class="badge-slot" data-badge="ai" aria-label="Hour of AI badge: Room 101, Floor 1">🎓 <span>Hour of AI</span><small>Room 101, Floor 1</small></span>
         </div>
         <div id="room-visit-panel" hidden>
           <h2>Rooms visited</h2>
@@ -69,7 +71,7 @@
           width="480"
           height="288"
           tabindex="0"
-          aria-label="Top-down pixel-art map of ADA University. Move with arrow keys or WASD."
+          aria-label="Top-down pixel-art map of ADA University. Move with arrow keys or WASD and follow the robot guide."
         >
           Your browser does not support canvas. Use the About page to read about Kamal.
         </canvas>
@@ -110,7 +112,7 @@
         </section>
       </div>
       <div class="game-footer">
-        <p class="game-hint" id="game-hint">Move with Arrow keys or WASD. Hold Shift / B to run. Press E / Space to interact.</p>
+        <p class="game-hint" id="game-hint">Move with arrows / WASD. Hold Shift / B to run. E / Space interacts. Press G for a 3-second path.</p>
         <div class="touch-controls" aria-label="Touch controls">
           <div class="dpad" aria-label="Movement controls">
             <button type="button" data-direction="up" aria-label="Move up">▲</button>
@@ -120,6 +122,7 @@
           </div>
           <div class="touch-actions">
             <button class="action-button run-button" id="run-button" type="button" aria-label="Hold to run">B</button>
+            <button class="action-button guide-button" id="guide-button" type="button" aria-label="Show navigation path for 3 seconds">Guide</button>
             <button class="action-button" id="action-button" type="button" aria-label="Action button">A</button>
           </div>
         </div>

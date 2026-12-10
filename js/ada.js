@@ -19,6 +19,7 @@
   const floorIndicator = document.querySelector("#floor-indicator");
   const actionButton = document.querySelector("#action-button");
   const runButton = document.querySelector("#run-button");
+  const guideButton = document.querySelector("#guide-button");
   const gameMessage = document.querySelector("#game-message");
   const studentCardModal = document.querySelector("#student-card-modal");
   const studentCardClose = document.querySelector("#student-card-close");
@@ -206,13 +207,16 @@
     }
   }
   addFloorDecoration(floor2, { type: "whiteboard", x: 2, y: 1, width: 160, text: "B011 MAKERSPACE" });
-  addFloorDecoration(floor2, { type: "workbench", x: 4, y: 4, tileWidth: 3, activity: "logic" });
+  addFloorDecoration(floor2, { type: "activitySign", x: 1, y: 2, tileWidth: 9, tileHeight: 2, title: "LOGIC GATES", subtitle: "WORKBENCH", activity: "logic", blocks: false });
+  addFloorDecoration(floor2, { type: "logicWorkbench", x: 4, y: 4, tileWidth: 3, activity: "logic" });
+  addFloorDecoration(floor2, { type: "activitySign", x: 11, y: 2, tileWidth: 9, tileHeight: 2, title: "EV3 ROBOTICS", subtitle: "ROBOT TABLE", activity: "robotics", blocks: false });
   addFloorDecoration(floor2, { type: "robotTable", x: 14, y: 4, tileWidth: 3, activity: "robotics" });
   addFloorDecoration(floor2, { type: "workbench", x: 4, y: 10, tileWidth: 3 });
   addFloorDecoration(floor2, { type: "workbench", x: 12, y: 10, tileWidth: 3 });
   addFloorDecoration(floor2, { type: "plant", x: 26, y: 2 });
   addFloorDecoration(floor2, { type: "whiteboard", x: 34, y: 1, width: 176, text: "SITE 1101" });
   addFloorDecoration(floor2, { type: "teacherDesk", x: 43, y: 5, tileWidth: 3 });
+  addFloorDecoration(floor2, { type: "lectern", x: 49, y: 8 });
   addFloorDecoration(floor2, { type: "plant", x: 55, y: 11 });
   addFloorDecoration(floor2, { ...upperStair, type: "stairs", sign: "↓ Floor 1", blocks: false });
   addFloorDecoration(floor2, { type: "bench", x: 22, y: 20, tileWidth: 2 });
@@ -256,13 +260,46 @@
   addFloorDecoration(canteen, { type: "canteenCounter", x: 52, y: 4, tileWidth: 7, tileHeight: 32, orientation: "vertical" });
   addFloorDecoration(canteen, { type: "canteenRegister", x: 52, y: 33, blocks: false });
   const canteenTables = [];
-  for (const y of [5, 11, 17, 23, 29]) {
-    for (const x of [4, 12, 21, 30, 39]) {
-      const table = { x, y };
-      canteenTables.push(table);
-      addFloorDecoration(canteen, { type: "canteenTable", x, y, tileWidth: 2, tileHeight: 2 });
-      addFloorDecoration(canteen, { type: "canteenChair", x, y: y - 1, color: "#f1f0e9" });
-      addFloorDecoration(canteen, { type: "canteenChair", x, y: y + 2, color: "#f1f0e9" });
+  // Tiles that must stay free of furniture (the stairs landing and its approach).
+  const canteenReserved = new Set();
+  for (let y = lowerStair.y - 1; y < lowerStair.y + (lowerStair.tileHeight || 3) + 1; y += 1) {
+    for (let x = lowerStair.x - 1; x < lowerStair.x + (lowerStair.tileWidth || 2) + 1; x += 1) {
+      canteenReserved.add(tileKey(x, y));
+    }
+  }
+  // True when every tile of the rectangle, plus a one-tile margin, is free.
+  const isCanteenAreaFree = (x, y, width, height, margin = 0) => {
+    for (let row = y - margin; row < y + height + margin; row += 1) {
+      for (let column = x - margin; column < x + width + margin; column += 1) {
+        const key = tileKey(column, row);
+        if (canteen.solidTiles.has(key) || canteenReserved.has(key)) {
+          return false;
+        }
+      }
+    }
+    return true;
+  };
+  // Furniture is only placed on unoccupied tiles; conflicts are skipped with a warning.
+  const placeCanteenFurniture = (decoration) => {
+    const width = decoration.tileWidth || 1;
+    const height = decoration.tileHeight || 1;
+    if (!isCanteenAreaFree(decoration.x, decoration.y, width, height)) {
+      console.warn(`Canteen furniture skipped, tiles occupied: ${decoration.type} at ${decoration.x},${decoration.y}`);
+      return false;
+    }
+    addFloorDecoration(canteen, decoration);
+    return true;
+  };
+  // Each seating group is chair + 2x2 table + chair, with a free tile around it for walking.
+  for (let y = 4; y <= 28; y += 6) {
+    for (let x = 8; x <= 44; x += 4) {
+      if (!isCanteenAreaFree(x, y, 2, 4, 1)) {
+        continue;
+      }
+      placeCanteenFurniture({ type: "canteenTable", x, y: y + 1, tileWidth: 2, tileHeight: 2 });
+      placeCanteenFurniture({ type: "canteenChair", x, y, color: "#f1f0e9" });
+      placeCanteenFurniture({ type: "canteenChair", x, y: y + 3, color: "#f1f0e9" });
+      canteenTables.push({ x, y });
     }
   }
 
@@ -367,14 +404,11 @@
         moving: true,
         walkTime: index * 0.2,
         speed: 13,
-        palette: {
-          H: ["#2c2422", "#ba8148", "#34221c"][index],
-          S: "#e1b18d",
-          E: "#171717",
-          T: student.shirt,
-          P: "#334156",
-          B: "#17191d"
-        }
+        look: [
+          { outfit: "hoodie", hairStyle: "quiff", hair: "#2c2422", skin: "#e1b18d", top: "#c0392b", pants: "#2f3a4e", backpack: "#3f4c63" },
+          { outfit: "denim", hairStyle: "long", hair: "#9a6a38", skin: "#e8bb94", top: "#4b79a8", inner: "#f1f1ec", pants: "#262b38", headphones: "#262b33" },
+          { outfit: "sweater", hairStyle: "bun", hair: "#34221c", skin: "#c99272", top: "#7a5ca8", shirt: "#f4f2ea", pants: "#3a3f4b", glasses: true }
+        ][index]
       }))
     ]
   };
@@ -463,8 +497,8 @@
     ],
     plaza: { x: plazaCenter.x, y: plazaCenter.y, radius: 96 },
     flagpoles: [
-      { x: 30, y: 33, flag: "azerbaijan" },
-      { x: 34, y: 33, flag: "ada" }
+      { x: 28, y: 33, flag: "azerbaijan" },
+      { x: 36, y: 33, flag: "ada" }
     ],
     npcs: []
   };
@@ -528,13 +562,16 @@
       seated: true,
       x: 12.5 * TILE,
       y: 5.4 * TILE,
-      facing: "left",
+      facing: "down",
       dialogueLines: [
         "Good morning! Welcome to ADA University.",
         "Don't forget to scan your student card at the turnstiles.",
         "Building B? Go straight through the campus, you can't miss it."
       ],
-      palette: { H: "#17191d", S: "#bd8f70", E: "#111", T: "#172333", P: "#101820", B: "#0b1118" }
+      look: {
+        outfit: "uniform", hairStyle: "short", hair: "#17191d", skin: "#bd8f70", top: "#1f2b3f",
+        pants: "#161c27", shoes: "#111418", cap: { color: "#1b2a45" }
+      }
     }]
   };
   for (const tree of welcomeWorld.trees) {
@@ -604,7 +641,7 @@
       x: 25 * TILE + 8,
       y: 10 * TILE + 8,
       facing: "down",
-      palette: { H: "#2c2422", S: "#e1b18d", E: "#171717", T: "#a34642", P: "#334156", B: "#17191d" }
+      look: { outfit: "hoodie", hairStyle: "quiff", hair: "#2c2422", skin: "#e1b18d", top: "#c0392b", pants: "#2f3a4e", backpack: "#3f4c63" }
     },
     {
       name: "Student",
@@ -615,7 +652,7 @@
       x: 12 * TILE + 8,
       y: 12 * TILE + 14,
       facing: "left",
-      palette: { H: "#ba8148", S: "#e8bb94", E: "#171717", T: "#568268", P: "#453b39", B: "#17191d" }
+      look: { outfit: "sweater", hairStyle: "curly", hair: "#5b3a22", skin: "#e8bb94", top: "#4f8466", shirt: "#f4f2ea", pants: "#453b39", glasses: true, shoes: "#d9d4c8" }
     },
     {
       name: "Student",
@@ -626,7 +663,7 @@
       x: 33 * TILE + 8,
       y: 13 * TILE + 14,
       facing: "up",
-      palette: { H: "#34221c", S: "#c99272", E: "#171717", T: "#9868a8", P: "#323747", B: "#17191d" }
+      look: { outfit: "denim", hairStyle: "long", hair: "#1d1b19", skin: "#c99272", top: "#5a84b4", inner: "#d9b8e8", pants: "#323747", headphones: "#c0392b" }
     },
     {
       name: "Student",
@@ -637,7 +674,7 @@
       x: 34 * TILE + 8,
       y: 10 * TILE + 8,
       facing: "right",
-      palette: { H: "#1d1b19", S: "#e3b18d", E: "#171717", T: "#c58c3c", P: "#39454f", B: "#17191d" }
+      look: { outfit: "tee", hairStyle: "buzz", hair: "#1d1b19", skin: "#e3b18d", top: "#c58c3c", pants: "#39454f", shortSleeve: true, backpack: "#3a6b4e" }
     },
     {
       name: "Mr. Shahaliyev",
@@ -649,23 +686,25 @@
       x: 47 * TILE + 8,
       y: 8 * TILE + 14,
       facing: "down",
-      palette: { H: "#302720", S: "#d4a47f", E: "#171717", T: "#25354a", P: "#1c2837", B: "#111820", G: "#dce8f1" }
+      look: {
+        outfit: "blazer", hairStyle: "short", hair: "#2a211c", skin: "#d4a47f", top: "#1d2634", sleeve: "#1d2634",
+        pants: "#2a3038", shoes: "#3a2a20", glasses: true, glassColor: "#c3cad4", armsCrossed: true
+      }
     }
   ];
   const room101Kids = [
-    { x: 4, color: "#e0a244", hair: "#3c3028" },
-    { x: 10, color: "#68a0b0", hair: "#70442f" },
-    { x: 16, color: "#73a06b", hair: "#302522" }
+    { x: 4, look: { hairStyle: "bowl", hair: "#6b4a30", top: "#f3c93a", pants: "#4f6b9a", accent: "#ffffff", emblem: true } },
+    { x: 10, look: { hairStyle: "pigtails", hair: "#22201f", top: "#f08a3a", pants: "#4a5b7a", accent: "#7fc4ee" } },
+    { x: 16, look: { hairStyle: "spiky", hair: "#70442f", top: "#7fc4ee", pants: "#3d4a63", accent: "#f3c93a", emblem: true } }
   ].map((kid) => ({
     name: "Kid",
     role: "aiKid",
     seated: true,
-    scale: 0.76,
     x: kid.x * TILE + 8,
     y: 6 * TILE + 8,
     facing: "up",
     dialogueLines: ["Teacher, can you help my robot reach the star?"],
-    palette: { H: kid.hair, S: "#e8bb94", E: "#171717", T: kid.color, P: "#3d4752", B: "#17191d" }
+    look: { kind: "kid", skin: "#f0c3a0", ...kid.look }
   }));
   buildingB.npcs = [buildingNpcs[0], buildingNpcs[3], ...room101Kids];
   floor2.npcs = [buildingNpcs[1], buildingNpcs[2], buildingNpcs[4]];
@@ -678,43 +717,41 @@
       y: 33 * TILE + 8,
       facing: "down",
       dialogueLines: ["What would you like today? The plov is fresh!"],
-      palette: { H: "#49332a", S: "#d5a580", E: "#171717", T: "#31566a", P: "#253746", B: "#17212b" }
+      look: { outfit: "chef", hairStyle: "short", hair: "#49332a", skin: "#d5a580", top: "#f4f2ea", apron: "#ffffff", pants: "#2b3341", cap: { color: "#ffffff", style: "chef" } }
     },
     ...[
       {
-        tableIndex: 0, chairY: -1, hair: "#2c2422", shirt: "#a34642",
+        tableIndex: 3, side: "top",
+        look: { outfit: "hoodie", hairStyle: "quiff", hair: "#2c2422", skin: "#e1b18d", top: "#a34642", pants: "#334156" },
         lines: ["This plov is delicious!", "I always come here between classes."]
       },
       {
-        tableIndex: 6, chairY: 2, hair: "#ba8148", shirt: "#568268",
+        tableIndex: 10, side: "bottom",
+        look: { outfit: "sweater", hairStyle: "curly", hair: "#ba8148", skin: "#e8bb94", top: "#568268", shirt: "#f4f2ea", pants: "#453b39", glasses: true },
         lines: ["The canteen is a great place to relax.", "I saved room for dessert."]
       },
       {
-        tableIndex: 12, chairY: -1, hair: "#34221c", shirt: "#9868a8",
+        tableIndex: 17, side: "top",
+        look: { outfit: "denim", hairStyle: "long", hair: "#34221c", skin: "#c99272", top: "#5a84b4", inner: "#9868a8", pants: "#323747", headphones: "#262b33" },
         lines: ["We have a big exam next week.", "A good lunch helps me focus."]
       },
       {
-        tableIndex: 18, chairY: 2, hair: "#1d1b19", shirt: "#c58c3c",
+        tableIndex: 24, side: "bottom",
+        look: { outfit: "tee", hairStyle: "buzz", hair: "#1d1b19", skin: "#e3b18d", top: "#c58c3c", pants: "#39454f", shortSleeve: true },
         lines: ["I like meeting friends here.", "The food counter has something for everyone."]
       }
     ].map((student) => {
-      const table = canteenTables[student.tableIndex];
+      const table = canteenTables[Math.min(student.tableIndex, canteenTables.length - 1)];
+      const top = student.side === "top";
       return {
         name: "Student",
         role: "canteenStudent",
         seated: true,
         x: table.x * TILE + 8,
-        y: (table.y + student.chairY) * TILE + 8,
-        facing: "up",
+        y: (table.y + (top ? 0 : 3)) * TILE + 8,
+        facing: top ? "down" : "up",
         dialogueLines: student.lines,
-        palette: {
-          H: student.hair,
-          S: "#e1b18d",
-          E: "#171717",
-          T: student.shirt,
-          P: "#334156",
-          B: "#17191d"
-        }
+        look: student.look
       };
     })
   ];
@@ -773,6 +810,175 @@
     x: clamp(player.x - VIEW_WIDTH / 2, 0, MAP_WIDTH * TILE - VIEW_WIDTH),
     y: clamp(player.y - VIEW_HEIGHT / 2, 0, MAP_HEIGHT * TILE - VIEW_HEIGHT)
   };
+  const guideWorlds = {
+    welcome: welcomeWorld,
+    welcomeInterior: welcomeInteriorWorld,
+    campus: campusWorld,
+    buildingB,
+    buildingB2: floor2,
+    buildingBMinus1: canteen
+  };
+  const guideLinks = () => [
+    {
+      from: "welcome",
+      to: "campus",
+      label: "Turnstiles to campus",
+      fromGoals: [{ x: 19, y: 1 }],
+      fromMarker: { x: 19.5, y: 1.5 },
+      toGoals: [{ x: 31, y: 2 }]
+    },
+    {
+      from: "campus",
+      to: "welcome",
+      label: "Welcome Center exit",
+      fromGoals: [{ x: 31, y: 1 }],
+      fromMarker: { x: 31.5, y: 1.5 },
+      toGoals: [{ x: 19, y: 2 }]
+    },
+    {
+      from: "welcome",
+      to: "welcomeInterior",
+      label: "Welcome Center door",
+      fromGoals: [{ x: 29, y: 13 }],
+      fromMarker: { x: 29.5, y: 13.5 },
+      toGoals: [{ x: 2, y: 7 }]
+    },
+    {
+      from: "welcomeInterior",
+      to: "welcome",
+      label: "Welcome Center exit",
+      fromGoals: [{ x: 0, y: 8 }],
+      fromMarker: { x: 0.5, y: 8.5 },
+      toGoals: [{ x: 26, y: 13 }]
+    },
+    {
+      from: "campus",
+      to: "buildingB",
+      label: "Building B entrance",
+      fromGoals: [{ x: 49, y: 21 }],
+      fromMarker: { x: 49.5, y: 21.5 },
+      toGoals: [{ x: 20, y: 26 }]
+    },
+    {
+      from: "buildingB",
+      to: "campus",
+      label: "Building B exit",
+      fromGoals: [{ x: 20, y: 27 }],
+      fromMarker: { x: 20.5, y: 27.5 },
+      toGoals: [{ x: 49, y: 21 }]
+    },
+    {
+      from: "buildingB",
+      to: "buildingB2",
+      label: "Stairs up to Floor 2",
+      fromGoals: [{ x: 8, y: 20 }],
+      fromMarker: { x: 8, y: 20.5 },
+      escapeGoals: [{ x: 8, y: 22 }],
+      fromRegion: { x: upperStair.x, y: upperStair.y, width: upperStair.tileWidth, height: upperStair.tileHeight },
+      toGoals: [{ x: 8, y: 20 }]
+    },
+    {
+      from: "buildingB2",
+      to: "buildingB",
+      label: "Stairs down to Floor 1",
+      fromGoals: [{ x: 8, y: 20 }],
+      fromMarker: { x: 8, y: 20.5 },
+      escapeGoals: [{ x: 8, y: 22 }],
+      fromRegion: { x: upperStair.x, y: upperStair.y, width: upperStair.tileWidth, height: upperStair.tileHeight },
+      toGoals: [{ x: 8, y: 20 }]
+    },
+    {
+      from: "buildingB",
+      to: "buildingBMinus1",
+      label: "Stairs down to the Canteen",
+      fromGoals: [{ x: 15, y: 20 }],
+      fromMarker: { x: 15, y: 20.5 },
+      escapeGoals: [{ x: 15, y: 22 }],
+      fromRegion: { x: lowerStair.x, y: lowerStair.y, width: lowerStair.tileWidth, height: lowerStair.tileHeight },
+      toGoals: [{ x: 15, y: 20 }]
+    },
+    {
+      from: "buildingBMinus1",
+      to: "buildingB",
+      label: "Stairs up to Floor 1",
+      fromGoals: [{ x: 15, y: 20 }],
+      fromMarker: { x: 15, y: 20.5 },
+      escapeGoals: [{ x: 15, y: 22 }],
+      fromRegion: { x: lowerStair.x, y: lowerStair.y, width: lowerStair.tileWidth, height: lowerStair.tileHeight },
+      toGoals: [{ x: 15, y: 20 }]
+    }
+  ];
+  const guideObjectives = () => {
+    if (questComplete) {
+      return [];
+    }
+    if (!gateUnlocked) {
+      return [{
+        id: "turnstiles",
+        scene: "welcome",
+        label: "Turnstiles",
+        marker: { x: 19.5, y: 8.5 },
+        goals: [{ x: 19, y: 9 }, { x: 18, y: 9 }, { x: 20, y: 9 }]
+      }];
+    }
+    if (!buildingBVisited) {
+      return [{
+        id: "building-b",
+        scene: "campus",
+        label: "Building B",
+        marker: { x: 49.5, y: 21.5 },
+        goals: [{ x: 49, y: 21 }, { x: 48, y: 21 }, { x: 50, y: 21 }]
+      }];
+    }
+    const instructor = buildingNpcs.find((npc) => npc.role === "instructor");
+    const teacherGoal = {
+      id: "instructor",
+      scene: "buildingB2",
+      label: "Mr. Shahaliyev",
+      floor: "Floor 2",
+      marker: { x: instructor.x / TILE, y: instructor.y / TILE },
+      goals: [{ x: 47, y: 8 }, { x: 46, y: 8 }, { x: 48, y: 8 }]
+    };
+    if (!teacherQuestStarted || earnedBadges.size >= 3) {
+      return [teacherGoal];
+    }
+
+    const objectives = [];
+    if (!earnedBadges.has("logic")) {
+      objectives.push({
+        id: "logic-gates",
+        scene: "buildingB2",
+        label: "Logic Gates workbench",
+        floor: "Floor 2",
+        marker: { x: 5.5, y: 4.5 },
+        goals: [{ x: 5, y: 5 }, { x: 3, y: 4 }, { x: 7, y: 4 }, { x: 5, y: 3 }]
+      });
+    }
+    if (!earnedBadges.has("robotics")) {
+      objectives.push({
+        id: "robotics",
+        scene: "buildingB2",
+        label: "Robotics table",
+        floor: "Floor 2",
+        marker: { x: 15.5, y: 4.5 },
+        goals: [{ x: 15, y: 5 }, { x: 13, y: 4 }, { x: 17, y: 4 }, { x: 15, y: 3 }]
+      });
+    }
+    if (!earnedBadges.has("ai")) {
+      room101Kids.forEach((kid, index) => {
+        objectives.push({
+          id: `hour-of-ai-${index}`,
+          scene: "buildingB",
+          label: "Hour of AI students",
+          floor: "Room 101",
+          marker: { x: kid.x / TILE, y: kid.y / TILE },
+          goals: [{ x: kid.x / TILE, y: kid.y / TILE }]
+        });
+      });
+    }
+    return objectives;
+  };
+  const guide = window.AdaGuide.create({ tileSize: TILE });
 
   // Rendering helpers draw the tile map, furniture, pixel characters, and signs.
   const drawFloorTile = (x, y, tileX, tileY) => {
@@ -958,6 +1164,69 @@
     context.fillRect(x + 18, y + 2, 1, 1);
   };
 
+  // Logic Gates workbench: breadboard, colored jumper wires, glowing LEDs and a small chip.
+  const drawLogicWorkbench = (item, now) => {
+    drawDesk(item, "#4e6467");
+    const x = item.x * TILE - camera.x;
+    const y = item.y * TILE - camera.y;
+    context.fillStyle = "#1d2a2d";
+    context.fillRect(x + 3, y, 30, 11);
+    context.fillStyle = "#eef0ea";
+    context.fillRect(x + 4, y + 1, 28, 9);
+    context.fillStyle = "#c9cfc9";
+    context.fillRect(x + 4, y + 5, 28, 1);
+    context.fillStyle = "#8b9692";
+    for (let column = 6; column < 31; column += 3) {
+      context.fillRect(x + column, y + 3, 1, 1);
+      context.fillRect(x + column, y + 8, 1, 1);
+    }
+    context.fillStyle = "#272f33";
+    context.fillRect(x + 12, y + 2, 9, 4);
+    context.fillStyle = "#5c666b";
+    context.fillRect(x + 13, y + 2, 1, 1);
+    context.fillStyle = "#e0463f";
+    context.fillRect(x + 8, y + 3, 1, 5);
+    context.fillRect(x + 8, y + 7, 5, 1);
+    context.fillStyle = "#2f7de1";
+    context.fillRect(x + 21, y + 3, 5, 1);
+    context.fillRect(x + 25, y + 3, 1, 5);
+    context.fillStyle = "#f0c53a";
+    context.fillRect(x + 15, y + 7, 1, 2);
+    context.fillRect(x + 15, y + 8, 8, 1);
+    const blink = Math.floor(now / 500) % 2 === 0;
+    const leds = [["#ff4a4a", "#ffb0a8", 35], ["#58e07a", "#c8ffd5", 39], ["#ffd34a", "#fff1b3", 43]];
+    leds.forEach(([color, glow, offset], index) => {
+      const lit = blink || index !== 1;
+      context.fillStyle = "#1d2a2d";
+      context.fillRect(x + offset - 1, y + 3, 5, 6);
+      context.fillStyle = lit ? color : "#4c5557";
+      context.fillRect(x + offset, y + 4, 3, 4);
+      if (lit) {
+        context.fillStyle = glow;
+        context.fillRect(x + offset, y + 4, 1, 1);
+      }
+    });
+  };
+
+  const drawActivitySign = (item) => {
+    const x = item.x * TILE - camera.x;
+    const y = item.y * TILE - camera.y;
+    const width = item.tileWidth * TILE;
+    const height = item.tileHeight * TILE;
+    context.fillStyle = "#324b51";
+    context.fillRect(x, y + 1, width, height - 2);
+    context.fillStyle = "#d6e0d9";
+    context.strokeStyle = "#a9c5bc";
+    context.lineWidth = 1;
+    context.fillRect(x + 2, y + 3, width - 4, height - 6);
+    context.strokeRect(Math.round(x + 1), Math.round(y + 2), width - 2, height - 4);
+    context.fillStyle = "#213a40";
+    context.textAlign = "center";
+    context.textBaseline = "top";
+    drawGameText(item.title, x + width / 2, y + 6);
+    drawGameText(item.subtitle || "PRESS E TO PLAY", x + width / 2, y + 19);
+  };
+
   const drawRobotTable = (item) => {
     drawDesk(item, "#4e6467");
     const x = item.x * TILE - camera.x;
@@ -1080,20 +1349,86 @@
     context.fillRect(x + width - 14, y + height - 12, 4, 2);
   };
 
-  const drawInteriorSofa = (item) => {
+  const drawLectern = (item) => {
     const x = item.x * TILE - camera.x;
     const y = item.y * TILE - camera.y;
-    const width = item.tileWidth * TILE;
-    const height = item.tileHeight * TILE;
-    context.fillStyle = "#70272d";
-    context.fillRect(x + 1, y + 4, width - 2, height - 2);
-    context.fillStyle = "#aa343d";
-    context.fillRect(x + 4, y + 2, width - 8, height - 6);
-    context.fillStyle = "#d76a68";
-    context.fillRect(x + 7, y + 4, width - 14, height - 11);
-    context.fillStyle = "#4d1f24";
-    context.fillRect(x + 4, y + height - 3, 4, 3);
-    context.fillRect(x + width - 8, y + height - 3, 4, 3);
+    context.fillStyle = "rgb(30 34 36 / 22%)";
+    context.fillRect(x + 2, y + 14, 13, 2);
+    context.fillStyle = "#4b3322";
+    context.fillRect(x + 3, y + 7, 10, 8);
+    context.fillStyle = "#7a5636";
+    context.fillRect(x + 4, y + 8, 8, 6);
+    context.fillStyle = "#a47b52";
+    context.fillRect(x + 2, y + 4, 12, 4);
+    context.fillStyle = "#d1ab7c";
+    context.fillRect(x + 3, y + 4, 10, 1);
+    context.fillStyle = "#f2f0e6";
+    context.fillRect(x + 5, y + 5, 6, 2);
+  };
+
+  // Shared 3/4-view sofa: backrest, two armrests, seat cushions with seams, shading, legs and shadow.
+  const drawRealisticSofa = (x, y, width, height) => {
+    const bottom = y + height;
+    const cushions = width > 64 ? 3 : 2;
+    context.fillStyle = "rgb(30 34 36 / 24%)";
+    context.beginPath();
+    context.ellipse(x + width / 2, bottom - 1, width / 2 - 1, 3, 0, 0, Math.PI * 2);
+    context.fill();
+    context.fillStyle = "#2b1215";
+    context.fillRect(x + 3, bottom - 5, 3, 4);
+    context.fillRect(x + width - 6, bottom - 5, 3, 4);
+    context.fillRect(x + Math.round(width / 2) - 1, bottom - 5, 3, 4);
+
+    // Backrest, taller than the seat, with a lighter top edge.
+    context.fillStyle = "#4a1519";
+    context.fillRect(x + 2, y + 1, width - 4, 17);
+    context.fillStyle = "#862630";
+    context.fillRect(x + 3, y + 2, width - 6, 15);
+    context.fillStyle = "#a83440";
+    context.fillRect(x + 4, y + 3, width - 8, 8);
+    context.fillStyle = "#d8636b";
+    context.fillRect(x + 5, y + 3, width - 10, 1);
+    context.fillStyle = "#6c1d26";
+    context.fillRect(x + 4, y + 13, width - 8, 3);
+
+    // Seat base with a darker front skirt.
+    context.fillStyle = "#4a1519";
+    context.fillRect(x + 4, bottom - 11, width - 8, 8);
+    context.fillStyle = "#6c1d26";
+    context.fillRect(x + 5, bottom - 10, width - 10, 6);
+
+    // Seat cushions separated by seams, each with a highlight on top.
+    const seatWidth = width - 16;
+    for (let index = 0; index < cushions; index += 1) {
+      const left = x + 8 + Math.round((seatWidth * index) / cushions);
+      const right = x + 8 + Math.round((seatWidth * (index + 1)) / cushions);
+      const cushionWidth = right - left - (index < cushions - 1 ? 1 : 0);
+      context.fillStyle = "#4a1519";
+      context.fillRect(left - 1, y + 15, cushionWidth + 2, 11);
+      context.fillStyle = "#c13f49";
+      context.fillRect(left, y + 16, cushionWidth, 9);
+      context.fillStyle = "#e07a80";
+      context.fillRect(left + 1, y + 16, cushionWidth - 2, 2);
+      context.fillStyle = "#982f39";
+      context.fillRect(left, y + 23, cushionWidth, 2);
+    }
+
+    // Armrests on both sides with rounded tops and darker outer edges.
+    for (const side of [0, 1]) {
+      const armX = side === 0 ? x : x + width - 8;
+      context.fillStyle = "#4a1519";
+      context.fillRect(armX, y + 8, 8, bottom - y - 12);
+      context.fillStyle = "#a83440";
+      context.fillRect(armX + 1, y + 9, 6, bottom - y - 14);
+      context.fillStyle = "#d8636b";
+      context.fillRect(armX + 2, y + 9, 4, 2);
+      context.fillStyle = "#7a2530";
+      context.fillRect(side === 0 ? armX + 1 : armX + 5, y + 12, 2, bottom - y - 18);
+    }
+  };
+
+  const drawInteriorSofa = (item) => {
+    drawRealisticSofa(item.x * TILE - camera.x, item.y * TILE - camera.y, item.tileWidth * TILE, item.tileHeight * TILE);
   };
 
   const drawInteriorTable = (item) => {
@@ -1292,19 +1627,7 @@
   };
 
   const drawCanteenSofa = (item) => {
-    const x = item.x * TILE - camera.x;
-    const y = item.y * TILE - camera.y;
-    const width = item.tileWidth * TILE;
-    const height = item.tileHeight * TILE;
-    context.fillStyle = "#743337";
-    context.fillRect(x + 2, y + 7, width - 4, height - 5);
-    context.fillStyle = "#b74b4d";
-    context.fillRect(x + 4, y + 2, width - 8, height - 7);
-    context.fillStyle = "#d47770";
-    context.fillRect(x + 8, y + 4, width - 16, 5);
-    context.fillStyle = "#492b2d";
-    context.fillRect(x + 6, y + height - 3, 4, 3);
-    context.fillRect(x + width - 10, y + height - 3, 4, 3);
+    drawRealisticSofa(item.x * TILE - camera.x, item.y * TILE - camera.y, item.tileWidth * TILE, item.tileHeight * TILE);
   };
 
   const drawCanteenCounter = (item, now = 0) => {
@@ -1559,6 +1882,7 @@
     desk: drawDesk,
     computer: drawComputer,
     workbench: drawWorkbench,
+    logicWorkbench: drawLogicWorkbench,
     plant: drawPlant,
     bench: drawBench,
     whiteboard: drawWhiteboard,
@@ -1566,6 +1890,7 @@
     reception: drawReception,
     mat: drawDoormat,
     teacherDesk: drawTeacherDesk,
+    lectern: drawLectern,
     rug: drawInteriorRug,
     welcomeInteriorSofa: drawInteriorSofa,
     welcomeInteriorTable: drawInteriorTable,
@@ -1575,6 +1900,7 @@
     welcomeInteriorScreen: drawInteriorScreen,
     welcomeInteriorCooler: drawInteriorCooler,
     stairs: drawStairs,
+    activitySign: drawActivitySign,
     canteenStairs: drawStairs,
     canteenAccentWall: drawCanteenAccentWall,
     canteenPortraits: drawCanteenPortraits,
@@ -1835,6 +2161,42 @@
     context.fillRect(x + 6, y + 5, 4, 2);
   };
 
+  // The logo (ADA letters and lines, without the curved caption) is shrunk in halving steps
+  // once and cached, which keeps small sizes sharp instead of aliased.
+  const flagLogoCache = new Map();
+  const getFlagLogo = (targetWidth) => {
+    if (!adaFlagLogo.complete || adaFlagLogo.naturalWidth === 0) {
+      return null;
+    }
+    if (flagLogoCache.has(targetWidth)) {
+      return flagLogoCache.get(targetWidth);
+    }
+    const sourceY = Math.round(adaFlagLogo.naturalHeight * 0.26);
+    const sourceHeight = adaFlagLogo.naturalHeight - sourceY;
+    let current = document.createElement("canvas");
+    current.width = adaFlagLogo.naturalWidth;
+    current.height = sourceHeight;
+    current.getContext("2d").drawImage(adaFlagLogo, 0, sourceY, current.width, sourceHeight, 0, 0, current.width, sourceHeight);
+    const targetHeight = Math.round((targetWidth * sourceHeight) / adaFlagLogo.naturalWidth);
+    while (current.width > targetWidth * 2) {
+      const next = document.createElement("canvas");
+      next.width = Math.ceil(current.width / 2);
+      next.height = Math.ceil(current.height / 2);
+      const nextContext = next.getContext("2d");
+      nextContext.imageSmoothingQuality = "high";
+      nextContext.drawImage(current, 0, 0, next.width, next.height);
+      current = next;
+    }
+    const result = document.createElement("canvas");
+    result.width = targetWidth;
+    result.height = targetHeight;
+    const resultContext = result.getContext("2d");
+    resultContext.imageSmoothingQuality = "high";
+    resultContext.drawImage(current, 0, 0, targetWidth, targetHeight);
+    flagLogoCache.set(targetWidth, result);
+    return result;
+  };
+
   const drawWavingFlag = (flag, x, y, width, height, now) => {
     const wave = [0, 1, -1][Math.floor(now / 420) % 3];
     const outline = () => {
@@ -1886,20 +2248,16 @@
       context.fillStyle = "#fff";
       context.fillRect(x, y - 2, width + 2, height + 4);
       context.fillStyle = "#8b1e3f";
-      context.fillRect(x, y - 2, width / 3, height + 4);
+      context.fillRect(x, y - 2, width * 0.2, height + 4);
       context.fillStyle = "#28548a";
-      context.fillRect(x + width * 2 / 3, y - 2, width / 3 + 2, height + 4);
-      if (adaFlagLogo.complete && adaFlagLogo.naturalWidth > 0) {
-        const logoAspect = adaFlagLogo.naturalWidth / adaFlagLogo.naturalHeight;
-        const logoHeight = Math.min(height - 6, 18);
-        const logoWidth = Math.min(width / 3 - 3, logoHeight * logoAspect);
-        context.drawImage(
-          adaFlagLogo,
-          x + width / 2 - logoWidth / 2,
-          y + (height - logoHeight) / 2,
-          logoWidth,
-          logoHeight
-        );
+      context.fillRect(x + width * 0.8, y - 2, width * 0.2 + 2, height + 4);
+      const logo = getFlagLogo(Math.round(width * 0.58));
+      if (logo) {
+        context.save();
+        context.imageSmoothingEnabled = true;
+        context.imageSmoothingQuality = "high";
+        context.drawImage(logo, Math.round(x + width / 2 - logo.width / 2), Math.round(y + (height - logo.height) / 2));
+        context.restore();
       }
     }
     context.restore();
@@ -1921,7 +2279,7 @@
     context.fillRect(x, topY + 2, 1, groundY - topY - 5);
     context.fillStyle = "#d6d9d4";
     context.fillRect(x - 4, groundY - 2, 9, 3);
-    drawWavingFlag(flagpole.flag, x + 2, topY + 6, 46, 28, now);
+    drawWavingFlag(flagpole.flag, x + 2, topY + 6, 72, 48, now);
   };
 
   const drawStoneWindow = (x, y, width, height) => {
@@ -2303,30 +2661,16 @@
     }
   };
 
-  const pixelSprites = {
-    down: [
-      ["..HHHH..", ".HHHHHH.", ".HSSSSE.", ".HSSSSE.", "..SSSS..", ".TTTTTT.", "TTTTTTTT", ".TTTTTT.", "..TTTT..", ".PP..PP.", ".PP..PP.", ".BB..BB."],
-      ["..HHHH..", ".HHHHHH.", ".HSSSSE.", ".HSSSSE.", "..SSSS..", ".TTTTTT.", "TTTTTTTT", ".TTTTTT.", ".TTTT...", "..PPPP..", ".PP..PP.", ".BB..BB."]
-    ],
-    up: [
-      ["..HHHH..", ".HHHHHH.", ".HHHHHH.", ".HHHHHH.", "..HHHH..", ".TTTTTT.", "TTTTTTTT", ".TTTTTT.", "..TTTT..", ".PP..PP.", ".PP..PP.", ".BB..BB."],
-      ["..HHHH..", ".HHHHHH.", ".HHHHHH.", ".HHHHHH.", "..HHHH..", ".TTTTTT.", "TTTTTTTT", ".TTTTTT.", ".TTTT...", "..PPPP..", ".PP..PP.", ".BB..BB."]
-    ],
-    left: [
-      ["..HH....", ".HHHH...", "HHSSSE..", "HHSSSE..", ".SSSS...", ".TTTT...", "TTTTTT..", ".TTTT...", "..TTT...", ".PP.PP..", ".PP.PP..", ".BB.BB.."],
-      ["..HH....", ".HHHH...", "HHSSSE..", "HHSSSE..", ".SSSS...", ".TTTT...", "TTTTTT..", ".TTTT...", "..TTT...", "..PPPP..", ".PP.PP..", ".BB.BB.."]
-    ]
-  };
-
-  const drawPixelSprite = (sprite, x, y, palette) => {
-    sprite.forEach((row, rowIndex) => {
-      [...row].forEach((pixel, columnIndex) => {
-        if (pixel !== "." && palette[pixel]) {
-          context.fillStyle = palette[pixel];
-          context.fillRect(x + columnIndex * 2, y + rowIndex * 2, 2, 2);
-        }
-      });
-    });
+  const adjustColor = (color, amount) => {
+    const match = /^#([\da-f]{2})([\da-f]{2})([\da-f]{2})$/i.exec(color || "");
+    if (!match) {
+      return color || "#ffffff";
+    }
+    const channels = match.slice(1).map((channel) => Number.parseInt(channel, 16));
+    const adjusted = channels.map((channel) => Math.round(
+      amount > 0 ? channel + (255 - channel) * amount : channel * (1 + amount)
+    ));
+    return `#${adjusted.map((channel) => channel.toString(16).padStart(2, "0")).join("")}`;
   };
 
   const drawKamalSprite = (x, y, character, now) => {
@@ -2437,6 +2781,10 @@
     context.restore();
   };
 
+  const drawNpcSprite = (x, y, character, now) => {
+    window.AdaNpcSprites.draw(context, x, y, character, now);
+  };
+
   const drawTalkBubble = (screenX, screenY) => {
     const bubbleX = screenX + 1;
     const bubbleY = screenY - 15;
@@ -2451,119 +2799,62 @@
     drawGameText("E", bubbleX + 9, bubbleY + 7);
   };
 
-  const drawSeatedCharacter = (character, screenX, screenY) => {
-    const palette = character.palette;
-    context.fillStyle = "#111820";
-    context.fillRect(screenX + 2, screenY + 2, 12, 8);
-    context.fillStyle = palette.H;
-    context.fillRect(screenX + 3, screenY + 1, 10, 5);
-    context.fillRect(screenX + 1, screenY + 4, 3, 5);
-    context.fillRect(screenX + 12, screenY + 4, 3, 4);
-    context.fillStyle = palette.S;
-    context.fillRect(screenX + 4, screenY + 5, 8, 7);
-    context.fillRect(screenX + 3, screenY + 6, 1, 4);
-    context.fillStyle = "#fffaf0";
-    context.fillRect(screenX + 5, screenY + 7, 2, 2);
-    context.fillRect(screenX + 9, screenY + 7, 2, 2);
-    context.fillStyle = "#171717";
-    context.fillRect(screenX + 6, screenY + 7, 1, 2);
-    context.fillRect(screenX + 10, screenY + 7, 1, 2);
-    context.fillStyle = palette.T;
-    context.fillRect(screenX + 2, screenY + 12, 12, 7);
-    context.fillRect(screenX, screenY + 13, 3, 5);
-    context.fillRect(screenX + 13, screenY + 13, 3, 5);
-    context.fillStyle = palette.P;
-    context.fillRect(screenX + 3, screenY + 18, 10, 4);
-    context.fillStyle = palette.B;
-    context.fillRect(screenX + 3, screenY + 21, 4, 2);
-    context.fillRect(screenX + 9, screenY + 21, 4, 2);
-  };
-
   const drawCharacter = (character, now, showTalkPrompt = false) => {
     const screenX = Math.round(character.x - camera.x - 8);
     const screenY = Math.round(character.y - camera.y - (character.seated ? 20 : 24));
-    const characterScale = character.scale || 1;
     if (screenX < -20 || screenX > VIEW_WIDTH + 20 || screenY < -28 || screenY > VIEW_HEIGHT + 28) {
       return;
     }
 
     context.fillStyle = "rgb(31 39 42 / 12%)";
     context.beginPath();
-    context.ellipse(screenX + 8, screenY + 23, 9 * characterScale, 3 * characterScale, 0, 0, Math.PI * 2);
+    context.ellipse(screenX + 8, screenY + 23, 9, 3, 0, 0, Math.PI * 2);
     context.fill();
     context.fillStyle = "rgb(31 39 42 / 25%)";
     context.beginPath();
-    context.ellipse(screenX + 8, screenY + 23, 6 * characterScale, 2 * characterScale, 0, 0, Math.PI * 2);
+    context.ellipse(screenX + 8, screenY + 23, 6, 2, 0, 0, Math.PI * 2);
     context.fill();
 
-    context.save();
-    if (characterScale !== 1) {
-      context.translate(screenX + 8, screenY + 23);
-      context.scale(characterScale, characterScale);
-      context.translate(-screenX - 8, -screenY - 23);
-    }
-    if (character.seated) {
-      drawSeatedCharacter(character, screenX, screenY);
-    } else if (character === player) {
+    if (character === player) {
       drawKamalSprite(screenX, screenY, character, now);
     } else {
-      const frames = pixelSprites[character.facing === "right" ? "left" : character.facing] || pixelSprites.down;
-      const frame = character.moving ? Math.floor(character.walkTime / 0.16) % frames.length : 0;
-      const sprite = frames[frame];
-      if (character.facing === "right") {
-        context.save();
-        context.translate(screenX + 16, 0);
-        context.scale(-1, 1);
-        drawPixelSprite(sprite, 0, screenY, character.palette);
-        context.restore();
-      } else {
-        drawPixelSprite(sprite, screenX, screenY, character.palette);
-      }
-      if (character.facing !== "up") {
-        const eyeX = character.facing === "left" ? screenX + 4 : character.facing === "right" ? screenX + 10 : screenX + 5;
-        context.fillStyle = "#fffaf0";
-        context.fillRect(eyeX, screenY + 6, 2, 2);
-        if (character.facing === "down") {
-          context.fillRect(screenX + 10, screenY + 6, 2, 2);
-        }
-        context.fillStyle = "#171717";
-        context.fillRect(eyeX + 1, screenY + 6, 1, 2);
-        if (character.facing === "down") {
-          context.fillRect(screenX + 11, screenY + 6, 1, 2);
-        }
-        context.fillStyle = "#fff";
-        context.fillRect(eyeX, screenY + 6, 1, 1);
-        context.fillStyle = "#684634";
-        context.fillRect(screenX + 6, screenY + 2, 3, 1);
-        context.fillStyle = character.palette.T;
-        context.fillRect(screenX + 8, screenY + 13, 2, 2);
-      }
+      drawNpcSprite(screenX, screenY, character, now);
     }
-
-    if (character.role === "instructor" && character.facing !== "up") {
-      context.fillStyle = character.palette.G;
-      if (character.facing === "left" || character.facing === "right") {
-        const glassesX = character.facing === "left" ? screenX + 4 : screenX + 8;
-        context.fillRect(glassesX, screenY + 7, 4, 1);
-      } else {
-        context.fillRect(screenX + 4, screenY + 7, 8, 1);
-        context.fillRect(screenX + 7, screenY + 7, 1, 2);
-      }
-      context.fillStyle = "#dce4ec";
-      context.fillRect(screenX + 7, screenY + 12, 2, 7);
-    }
-    context.restore();
 
     if (showTalkPrompt) {
       drawTalkBubble(screenX, screenY);
     }
   };
 
+  const getNearbyActivity = () => decorations
+    .filter((decoration) => decoration.activity)
+    .map((decoration) => ({
+      decoration,
+      distance: Math.hypot(
+        player.x - (decoration.x + (decoration.tileWidth || 1) / 2) * TILE,
+        player.y - (decoration.y + (decoration.tileHeight || 1) / 2) * TILE
+      )
+    }))
+    .filter(({ distance }) => distance < TILE * 3.6)
+    .sort((first, second) => first.distance - second.distance)[0]?.decoration || null;
+
+  const isNearTurnstile = () => activeScene === "welcome" && welcomeWorld.turnstiles.some((tileX) =>
+    Math.hypot(player.x - (tileX + 0.5) * TILE, player.y - 8.5 * TILE) < TILE * 2.5
+  );
+
   const drawCharacters = (now) => {
     const nearbyNpc = activeDialogue ? null : getNearbyNpc();
     [...getNpcs(), player]
       .sort((first, second) => first.y - second.y)
       .forEach((character) => drawCharacter(character, now, character === nearbyNpc));
+    if (!nearbyNpc && !activeDialogue) {
+      const nearbyActivity = getNearbyActivity();
+      if (nearbyActivity) {
+        const x = (nearbyActivity.x + (nearbyActivity.tileWidth || 1) / 2) * TILE - camera.x;
+        const y = nearbyActivity.y * TILE - camera.y;
+        drawTalkBubble(x - 9, y + 1);
+      }
+    }
   };
 
   const draw = (now) => {
@@ -2577,6 +2868,7 @@
     } else {
       drawOutdoorScene(now);
     }
+    guide.drawPath(context, camera, player, now);
     drawCharacters(now);
     if (activeScene === "welcome" || activeScene === "campus") {
       drawOutdoorScene(now, true);
@@ -2584,6 +2876,9 @@
         drawTurnstileSign();
       }
     }
+    const showGuideTalkPrompt = !activeDialogue && !studentCardShown && !sceneTransition &&
+      !getNearbyNpc() && !getNearbyActivity() && !isNearTurnstile();
+    guide.drawRobot(context, camera, now, showGuideTalkPrompt);
     if (sceneTransition) {
       const progress = sceneTransition.elapsed / sceneTransition.duration;
       const alpha = progress < 0.5 ? progress * 2 : (1 - progress) * 2;
@@ -3053,6 +3348,11 @@
       }
       return;
     }
+    if (event.code === "KeyG") {
+      event.preventDefault();
+      guide.showPath(performance.now());
+      return;
+    }
     const direction = keyDirections[event.code];
     if (direction) {
       event.preventDefault();
@@ -3138,17 +3438,7 @@
       return;
     }
 
-    const nearbyActivity = decorations
-      .filter((decoration) => decoration.activity)
-      .map((decoration) => ({
-        decoration,
-        distance: Math.hypot(
-          player.x - (decoration.x + (decoration.tileWidth || 1) / 2) * TILE,
-          player.y - (decoration.y + (decoration.tileHeight || 1) / 2) * TILE
-        )
-      }))
-      .filter(({ distance }) => distance < TILE * 3)
-      .sort((first, second) => first.distance - second.distance)[0]?.decoration;
+    const nearbyActivity = getNearbyActivity();
     if (nearbyActivity) {
       const badge = nearbyActivity.activity === "logic" ? "logic" : "robotics";
       if (!teacherQuestStarted) {
@@ -3167,10 +3457,7 @@
       return;
     }
 
-    const nearTurnstile = welcomeWorld.turnstiles.some((tileX) =>
-      Math.hypot(player.x - (tileX + 0.5) * TILE, player.y - 8.5 * TILE) < TILE * 2.5
-    );
-    if (activeScene === "welcome" && nearTurnstile) {
+    if (isNearTurnstile()) {
       if (!gateUnlocked) {
         gateUnlocked = true;
         gateOpenedAt = performance.now();
@@ -3185,9 +3472,14 @@
       }
       return;
     }
+
+    if (guide.isNearRobot(player)) {
+      showMessage(guide.getHint(), 3000);
+    }
   };
 
   actionButton.addEventListener("click", triggerAction);
+  guideButton.addEventListener("click", () => guide.showPath(performance.now()));
   studentCardClose.addEventListener("click", hideStudentCard);
 
   skipButton.addEventListener("click", () => {
@@ -3223,6 +3515,15 @@
       const targetY = clamp(player.y - VIEW_HEIGHT / 2, 0, MAP_HEIGHT * TILE - VIEW_HEIGHT);
       camera.x = Math.round(camera.x + (targetX - camera.x) * follow);
       camera.y = Math.round(camera.y + (targetY - camera.y) * follow);
+      guide.update({
+        scene: activeScene,
+        world: activeWorld,
+        worlds: guideWorlds,
+        links: guideLinks(),
+        player,
+        objectives: guideObjectives(),
+        deltaTime
+      });
       draw(time);
     }
 
