@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Build Kamal's PC · Kamal Rahimov</title>
+  <meta name="description" content="Build Kamal's dream PC and unlock his story.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/build.css">
+  <script src="js/main.js" defer></script>
+  <script src="js/build.js" defer></script>
+</head>
+<body>
+  <header class="site-header">
+    <div class="wrap header-inner">
+      <a class="brand" href="index.html" aria-label="Kamal Rahimov home">KR</a>
+      <button class="menu-toggle" type="button" aria-expanded="false" aria-controls="site-nav">
+        Menu
+      </button>
+      <nav class="site-nav" id="site-nav" aria-label="Main">
+        <a href="index.html">Home</a>
+        <a href="about.html">About</a>
+        <a href="projects.html">Projects</a>
+        <a href="build.html" aria-current="page">BUILD MY PC</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="build-page wrap">
+    <header class="build-intro">
+      <p class="build-eyebrow">Build Kamal's PC</p>
+      <h1>My dream white build. Install every part to unlock my story.</h1>
+    </header>
+
+    <section class="build-game" aria-label="Interactive PC builder">
+      <div class="build-progress">
+        <div class="progress-copy">
+          <p id="progress-label" aria-live="polite">Parts installed: 0 / 6</p>
+          <progress id="part-progress" max="6" value="0" aria-label="Parts installed">0 of 6</progress>
+        </div>
+        <p class="build-instructions">Drag each part to its slot, or tap a part and then a slot.</p>
+      </div>
+
+      <div class="build-layout">
+        <div class="build-board-column">
+          <section class="motherboard-card" aria-labelledby="board-title">
+            <header class="board-heading">
+              <p class="board-kicker">Motherboard</p>
+              <h2 id="board-title">ASUS ROG Crosshair X870E Glacial</h2>
+            </header>
+            <div class="motherboard" id="motherboard" role="group" aria-label="ASUS ROG Crosshair X870E Glacial motherboard with six installation slots">
+              <button class="board-slot slot-cpu" type="button" data-slot="cpu" aria-label="CPU socket (AM5), empty">
+                <span class="slot-label">CPU socket (AM5)</span>
+                <span class="slot-visual"><span class="slot-value">EMPTY</span></span>
+              </button>
+              <button class="board-slot slot-ram" type="button" data-slot="ram" aria-label="RAM slots, empty">
+                <span class="slot-label">RAM slots</span>
+                <span class="slot-visual"><span class="slot-value">EMPTY</span></span>
+              </button>
+              <button class="board-slot slot-gpu" type="button" data-slot="gpu" aria-label="GPU (PCIe) slot, empty">
+                <span class="slot-label">GPU (PCIe) slot</span>
+                <span class="slot-visual"><span class="slot-value">EMPTY</span></span>
+              </button>
+              <button class="board-slot slot-ssd" type="button" data-slot="ssd" aria-label="M.2 SSD slot, empty">
+                <span class="slot-label">M.2 SSD slot</span>
+                <span class="slot-visual"><span class="slot-value">EMPTY</span></span>
+              </button>
+              <button class="board-slot slot-cooler" type="button" data-slot="cooler" aria-label="CPU cooler mount, empty">
+                <span class="slot-label">CPU cooler mount</span>
+                <span class="slot-visual"><span class="slot-value">EMPTY</span></span>
+              </button>
+              <button class="board-slot slot-psu" type="button" data-slot="psu" aria-label="PSU bay, empty">
+                <span class="slot-label">PSU bay</span>
+                <span class="slot-visual"><span class="slot-value">EMPTY</span></span>
+              </button>
+            </div>
+          </section>
+
+          <button class="power-button" id="power-on" type="button" hidden>Power on</button>
+
+          <section class="story-unlocks" aria-labelledby="story-title">
+            <h2 id="story-title">Unlocked story</h2>
+            <div class="story-list" id="story-list" aria-live="polite"></div>
+          </section>
+        </div>
+
+        <aside class="parts-panel" aria-labelledby="parts-title">
+          <h2 id="parts-title">Choose your parts</h2>
+          <div class="part-list" id="part-list">
+            <button class="part-card" type="button" draggable="true" data-part="cpu" aria-pressed="false">
+              <span class="part-kind">CPU</span>
+              <span class="part-name">AMD Ryzen 7 9850X3D</span>
+              <span class="part-spec">8 cores · 3D V-Cache</span>
+              <span class="part-state">Available</span>
+            </button>
+            <button class="part-card" type="button" draggable="true" data-part="gpu" aria-pressed="false">
+              <span class="part-kind">GPU</span>
+              <span class="part-name">ASUS ROG Astral GeForce RTX 5090 OC White</span>
+              <span class="part-spec">32 GB GDDR7</span>
+              <span class="part-state">Available</span>
+            </button>
+            <button class="part-card" type="button" draggable="true" data-part="ram" aria-pressed="false">
+              <span class="part-kind">RAM</span>
+              <span class="part-name">G.Skill Trident Z5 Royal Neo Silver</span>
+              <span class="part-spec">DDR5 · 2x32 GB · CL28</span>
+              <span class="part-state">Available</span>
+            </button>
+            <button class="part-card" type="button" draggable="true" data-part="ssd" aria-pressed="false">
+              <span class="part-kind">SSD</span>
+              <span class="part-name">2x Samsung 9100 PRO 2 TB</span>
+              <span class="part-spec">PCIe 5.0 NVMe</span>
+              <span class="part-state">Available</span>
+            </button>
+            <button class="part-card" type="button" draggable="true" data-part="cooler" aria-pressed="false">
+              <span class="part-kind">CPU Cooler</span>
+              <span class="part-name">360 mm AIO Liquid Cooler (White)</span>
+              <span class="part-spec">White build</span>
+              <span class="part-state">Available</span>
+            </button>
+            <button class="part-card" type="button" draggable="true" data-part="psu" aria-pressed="false">
+              <span class="part-kind">Power Supply</span>
+              <span class="part-name">1200 W 80+ Platinum PSU (White)</span>
+              <span class="part-spec">Fully modular</span>
+              <span class="part-state">Available</span>
+            </button>
+            <button class="part-card part-card-decoy" type="button" draggable="true" data-part="intel" aria-pressed="false">
+              <span class="part-kind">Decoy</span>
+              <span class="part-name">Intel Core i9 CPU</span>
+              <span class="part-spec">Definitely not for this build</span>
+              <span class="part-state">Available</span>
+            </button>
+          </div>
+          <p class="game-feedback" id="game-feedback" role="status" aria-live="polite" tabindex="-1"></p>
+        </aside>
+      </div>
+    </section>
+  </main>
+
+  <dialog class="intel-dialog" id="intel-dialog" aria-labelledby="intel-message">
+    <p class="dialog-eyebrow">Compatibility error</p>
+    <h2 id="intel-message">Intel for gaming in 2026? Seriously? 💀 This is an AM5 board.</h2>
+    <button class="dialog-button" id="intel-dismiss" type="button">Got it</button>
+  </dialog>
+
+  <dialog class="boot-dialog" id="boot-dialog" aria-labelledby="boot-title">
+    <div class="boot-content">
+      <p class="boot-eyebrow">ASUS UEFI BIOS</p>
+      <h2 id="boot-title">System initialization</h2>
+      <div class="boot-log" id="boot-log" aria-live="polite" aria-atomic="false"></div>
+      <section class="boot-complete" id="boot-complete" hidden>
+        <p class="boot-success">System ready. Welcome to Kamal's PC.</p>
+        <h3>KAMAL RAHIMOV</h3>
+        <div class="boot-links">
+          <a href="about.html">About</a>
+          <a href="projects.html">Projects</a>
+        </div>
+        <button class="dialog-button" id="rebuild" type="button">Rebuild</button>
+      </section>
+    </div>
+  </dialog>
+
+  <footer class="site-footer">
+    <div class="wrap footer-inner">
+      <p>&copy; <span id="year">2026</span> Kamal Rahimov</p>
+      <div class="footer-socials">
+        <a class="social-link github-link" href="https://github.com/kamal-rhmv07/kamal-rhmv07.github.io" aria-label="GitHub repository">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" width="22" height="22" aria-hidden="true">
+            <path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82a7.68 7.68 0 0 1 2-.27c.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0 0 16 8c0-4.42-3.58-8-8-8z"/>
+          </svg>
+        </a>
+        <a class="social-link" href="https://www.linkedin.com/in/kamal-rahimov-7528a4319/" target="_blank" rel="noopener noreferrer" aria-label="LinkedIn">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
+            <path fill="currentColor" d="M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.35V9h3.414v1.561h.049c.476-.9 1.637-1.85 3.37-1.85 3.601 0 4.267 2.37 4.267 5.455v6.286ZM5.337 7.433a2.062 2.062 0 1 1 0-4.124 2.062 2.062 0 0 1 0 4.124ZM7.119 20.452H3.555V9h3.564v11.452ZM22.225 0H1.771C.792 0 0 .774 0 1.729v20.542C0 23.227.792 24 1.771 24h20.451C23.2 24 24 23.227 24 22.271V1.729C24 .774 23.2 0 22.225 0Z"/>
+          </svg>
+        </a>
+      </div>
+    </div>
+  </footer>
+</body>
+</html>
