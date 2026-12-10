@@ -431,33 +431,24 @@
   position: absolute;
   top: 0;
   right: 0;
-  display: flex;
+  display: grid;
   width: 31%;
   min-width: 90px;
   max-width: 128px;
   height: 72px;
-  flex-direction: column;
-  align-items: flex-start;
-  justify-content: center;
-  gap: 4px;
-  padding: 8px 38px 8px 14px;
+  place-items: center;
+  padding: 7px 36px 7px 8px;
   border-bottom-left-radius: 28px;
-  color: #fff;
   background: #2b4a7a;
 }
 
-.id-card-mark span {
-  font-size: 15px;
-  font-weight: 800;
-  letter-spacing: 1.5px;
-  line-height: 1;
-}
-
-.id-card-mark i {
+.id-card-logo {
   display: block;
-  width: 27px;
-  height: 2px;
-  background: #fff;
+  width: min(100%, 76px);
+  max-height: 56px;
+  object-fit: contain;
+  filter: grayscale(1) invert(1) contrast(1.6) brightness(1.4);
+  mix-blend-mode: screen;
 }
 
 .dialogue-box {
@@ -535,6 +526,7 @@
 }
 
 .card-photo-frame {
+  display: flex;
   flex: 0 0 auto;
   padding: 4px;
   border: 1px solid #d7dbe2;
@@ -692,12 +684,8 @@
   .id-card-mark {
     height: 62px;
     min-width: 82px;
-    padding-left: 10px;
-    padding-right: 32px;
-  }
-
-  .id-card-mark span {
-    font-size: 13px;
+    padding-left: 8px;
+    padding-right: 28px;
   }
 
   .id-card-content {

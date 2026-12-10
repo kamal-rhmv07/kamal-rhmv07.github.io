@@ -89,6 +89,8 @@
       }
     }
   };
+  const upperStair = { x: 10, y: 29, tileWidth: 2, tileHeight: 3 };
+  const lowerStair = { x: 46, y: 29, tileWidth: 2, tileHeight: 3 };
 
   // Room furnishings and landmarks.
   addDecoration({ type: "whiteboard", x: 5, y: 1, width: 76, text: "CLASSROOM" });
@@ -113,7 +115,8 @@
   addDecoration({ type: "reception", x: 3, y: 27, tileWidth: 4 });
   addDecoration({ type: "mat", x: 8, y: 34, tileWidth: 3, blocks: false });
   addDecoration({ type: "plant", x: 2, y: 33 });
-  addDecoration({ type: "stairs", x: 10, y: 26, tileWidth: 8, tileHeight: 6, sign: "UP 2 / DOWN -1", blocks: false });
+  addDecoration({ ...upperStair, type: "stairs", sign: "↑ Floor 2", blocks: false });
+  addDecoration({ ...lowerStair, type: "stairs", sign: "↓ Canteen", blocks: false });
   addDecoration({ type: "bench", x: 21, y: 19, tileWidth: 2 });
   addDecoration({ type: "bench", x: 34, y: 19, tileWidth: 2 });
 
@@ -210,7 +213,7 @@
   addFloorDecoration(floor2, { type: "whiteboard", x: 34, y: 1, width: 176, text: "SITE 1101" });
   addFloorDecoration(floor2, { type: "teacherDesk", x: 43, y: 5, tileWidth: 3 });
   addFloorDecoration(floor2, { type: "plant", x: 55, y: 11 });
-  addFloorDecoration(floor2, { type: "stairs", x: 10, y: 26, tileWidth: 8, tileHeight: 6, sign: "DOWN: FLOOR 1", blocks: false });
+  addFloorDecoration(floor2, { ...upperStair, type: "stairs", sign: "↓ Floor 1", blocks: false });
   addFloorDecoration(floor2, { type: "bench", x: 22, y: 20, tileWidth: 2 });
   addFloorDecoration(floor2, { type: "bench", x: 35, y: 20, tileWidth: 2 });
 
@@ -218,9 +221,6 @@
   const canteenMap = makeBuildingFloor(60, 38, "canteen");
   for (let x = 1; x < 59; x += 1) {
     canteenMap[0][x] = "wall";
-  }
-  for (const x of [10, 11]) {
-    canteenMap[canteenMap.length - 1][x] = "floor";
   }
   const canteen = {
     map: canteenMap,
@@ -241,7 +241,7 @@
   }
   addFloorDecoration(canteen, { type: "canteenAccentWall", x: 1, y: 1, tileWidth: 25, tileHeight: 2, blocks: false });
   addFloorDecoration(canteen, { type: "canteenPortraits", x: 29, y: 1, tileWidth: 20, blocks: false });
-  addFloorDecoration(canteen, { type: "canteenStairs", x: 10, y: 26, tileWidth: 8, tileHeight: 6, sign: "UP: FLOOR 1", blocks: false });
+  addFloorDecoration(canteen, { ...lowerStair, type: "canteenStairs", sign: "↑ Floor 1", blocks: false });
   addFloorDecoration(canteen, { type: "canteenPillar", x: 19, y: 5 });
   addFloorDecoration(canteen, { type: "canteenPillar", x: 19, y: 14 });
   addFloorDecoration(canteen, { type: "canteenPillar", x: 19, y: 24 });
@@ -1096,41 +1096,32 @@
     const y = item.y * TILE - camera.y;
     const width = item.tileWidth * TILE;
     const height = item.tileHeight * TILE;
-    context.fillStyle = "rgb(24 31 37 / 22%)";
-    context.fillRect(x + 5, y + height - 7, width - 10, 7);
-    context.fillStyle = "#d9dfe1";
-    context.fillRect(x + 8, y + 11, width - 16, height - 22);
-    for (let step = 0; step < 6; step += 1) {
-      const stepY = y + height - 18 - step * 11;
-      context.fillStyle = "#9c704b";
-      context.fillRect(x + 19, stepY, width - 38, 9);
-      context.fillStyle = "#e0bd8f";
-      context.fillRect(x + 20, stepY + 1, width - 40, 4);
-      context.fillStyle = "#ba9166";
-      context.fillRect(x + 20, stepY + 7, width - 40, 2);
+    context.fillStyle = "#d3d7da";
+    context.fillRect(x + 1, y + 1, width - 2, height - 2);
+    for (let step = 0; step < 3; step += 1) {
+      const stepY = y + step * TILE;
+      context.fillStyle = "#fff";
+      context.fillRect(x + 3, stepY + 1, width - 6, TILE - 2);
+      context.fillStyle = "#d4d8db";
+      context.fillRect(x + 3, stepY + TILE - 2, width - 6, 1);
     }
-    context.fillStyle = "rgb(127 190 204 / 38%)";
-    context.fillRect(x + 8, y + 17, 7, height - 31);
-    context.fillRect(x + width - 15, y + 17, 7, height - 31);
-    context.fillStyle = "#dce5e7";
-    context.fillRect(x + 7, y + 15, 9, 3);
-    context.fillRect(x + width - 16, y + 15, 9, 3);
-    for (let postY = y + 20; postY < y + height - 12; postY += 15) {
-      context.fillStyle = "#89969b";
-      context.fillRect(x + 8, postY, 2, 5);
-      context.fillRect(x + width - 10, postY, 2, 5);
-    }
+    context.fillStyle = "#d5dadd";
+    context.fillRect(x + 1, y + 1, 1, height - 2);
+    context.fillRect(x + width - 2, y + 1, 1, height - 2);
+    context.fillStyle = "#fff";
+    context.fillRect(x + 2, y + 2, 1, height - 4);
+    context.fillRect(x + width - 3, y + 2, 1, height - 4);
 
-    const signWidth = Math.min(width - 8, item.sign.length * 8 + 12);
+    const signWidth = item.sign.length * 8 + 12;
     const signX = x + (width - signWidth) / 2;
-    context.fillStyle = "#53616a";
-    context.fillRect(signX, y - 4, signWidth, 16);
-    context.fillStyle = "#f5f7f5";
-    context.fillRect(signX + 1, y - 3, signWidth - 2, 14);
-    context.fillStyle = "#263748";
+    context.fillStyle = "#d4d8db";
+    context.fillRect(signX, y - 19, signWidth, 16);
+    context.fillStyle = "#f8f8f5";
+    context.fillRect(signX + 1, y - 18, signWidth - 2, 14);
+    context.fillStyle = "#454c51";
     context.textAlign = "center";
     context.textBaseline = "middle";
-    drawGameText(item.sign, signX + signWidth / 2, y + 4);
+    drawGameText(item.sign, signX + signWidth / 2, y - 11);
   };
 
   const drawCanteenPillar = (item) => {
@@ -2193,7 +2184,19 @@
     }
   };
 
-  const updateSceneDoors = (previousY) => {
+  const containsStair = (x, y, stair) =>
+    x >= stair.x * TILE &&
+    x < (stair.x + stair.tileWidth) * TILE &&
+    y >= stair.y * TILE &&
+    y < (stair.y + stair.tileHeight) * TILE;
+  const enteredStair = (stair, previousX, previousY) =>
+    containsStair(player.x, player.y, stair) && !containsStair(previousX, previousY, stair);
+  const stairLanding = (stair) => ({
+    x: (stair.x + stair.tileWidth / 2) * TILE,
+    y: (stair.y + stair.tileHeight / 2) * TILE
+  });
+
+  const updateSceneDoors = (previousX, previousY) => {
     if (activeScene === "welcome") {
       if (player.y < 2 * TILE && gateUnlocked) {
         beginTransition("campus", 31 * TILE + 8, 2 * TILE + 8, "down");
@@ -2209,21 +2212,18 @@
     } else if (activeScene === "welcomeInterior" && player.x < 1.5 * TILE && player.y >= 9 * TILE && player.y <= 13 * TILE) {
       beginTransition("welcome", 26 * TILE + 8, 13 * TILE + 8, "right");
     } else if (isBuildingScene()) {
-      const onStaircase = player.x >= 10 * TILE && player.x <= 18 * TILE;
-      const crossedTopStep = previousY >= 27 * TILE && player.y < 27 * TILE;
-      const crossedBottomStep = previousY <= 31 * TILE && player.y > 31 * TILE;
-      if (onStaircase && activeScene === "buildingB" && player.facing === "up" && crossedTopStep &&
-        player.y >= 26 * TILE) {
-        beginTransition("buildingB2", 14 * TILE, 30 * TILE, "down");
-      } else if (onStaircase && activeScene === "buildingB" && player.facing === "down" && crossedBottomStep &&
-        player.y <= 33 * TILE) {
-        beginTransition("buildingBMinus1", 14 * TILE, 30 * TILE, "up");
-      } else if (onStaircase && activeScene === "buildingB2" && player.facing === "down" && crossedBottomStep &&
-        player.y <= 33 * TILE) {
-        beginTransition("buildingB", 14 * TILE, 27 * TILE, "up");
-      } else if (onStaircase && activeScene === "buildingBMinus1" && player.facing === "up" && crossedTopStep &&
-        player.y >= 26 * TILE) {
-        beginTransition("buildingB", 14 * TILE, 30 * TILE, "down");
+      if (activeScene === "buildingB" && enteredStair(upperStair, previousX, previousY)) {
+        const landing = stairLanding(upperStair);
+        beginTransition("buildingB2", landing.x, landing.y, "down");
+      } else if (activeScene === "buildingB" && enteredStair(lowerStair, previousX, previousY)) {
+        const landing = stairLanding(lowerStair);
+        beginTransition("buildingBMinus1", landing.x, landing.y, "up");
+      } else if (activeScene === "buildingB2" && enteredStair(upperStair, previousX, previousY)) {
+        const landing = stairLanding(upperStair);
+        beginTransition("buildingB", landing.x, landing.y, "down");
+      } else if (activeScene === "buildingBMinus1" && enteredStair(lowerStair, previousX, previousY)) {
+        const landing = stairLanding(lowerStair);
+        beginTransition("buildingB", landing.x, landing.y, "up");
       } else if (activeScene === "buildingB" && player.y > (MAP_HEIGHT - 1.5) * TILE && player.x >= 8 * TILE && player.x <= 12 * TILE) {
         beginTransition("campus", 44 * TILE + 8, 23 * TILE + 8, "down");
       }
@@ -2290,6 +2290,7 @@
       player.moving = false;
       return;
     }
+    const previousX = player.x;
     const previousY = player.y;
     const left = pressedKeys.has("left") ? 1 : 0;
     const right = pressedKeys.has("right") ? 1 : 0;
@@ -2326,7 +2327,7 @@
 
     updateRoomChecklist();
     updateNPCs(deltaTime);
-    updateSceneDoors(previousY);
+    updateSceneDoors(previousX, previousY);
   };
 
   // Movement bindings are shared by keyboard and the touch D-pad.
