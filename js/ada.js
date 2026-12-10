@@ -161,6 +161,7 @@
   let studentCardShown = false;
   let gateUnlocked = false;
   let gateOpenedAt = 0;
+  let studentCardTimer = 0;
   let currentMessageTimer = 0;
   const sceneWorlds = {};
 
@@ -277,14 +278,11 @@
   addOutdoorRect(campusMap, 42, 14, 5, 13, "stone");
   addOutdoorRect(campusMap, 19, 28, 4, 10, "stone");
   addOutdoorRect(campusMap, 8, 38, 22, 4, "stone");
-  addOutdoorRect(campusMap, 33, 28, 4, 14, "stone");
-  addOutdoorRect(campusMap, 35, 38, 23, 4, "stone");
   const campusSolids = new Set();
   const campusBuildings = [
     { id: "a", x: 8, y: 4, width: 14, height: 8, name: "BUILDING A", label: "A" },
     { id: "c", x: 5, y: 30, width: 14, height: 8, name: "BUILDING C", label: "C" },
-    { id: "b", x: 36, y: 8, width: 16, height: 13, name: "BUILDING B", label: "B", doorStart: 42, doorWidth: 4 },
-    { id: "d", x: 41, y: 30, width: 16, height: 8, name: "BUILDING D", label: "D" }
+    { id: "b", x: 36, y: 8, width: 16, height: 13, name: "BUILDING B", label: "B", doorStart: 42, doorWidth: 4 }
   ];
   for (const building of campusBuildings) {
     const doorWidth = building.doorWidth || 0;
@@ -308,14 +306,15 @@
     trees: [
       { x: 3, y: 4 }, { x: 3, y: 16 }, { x: 3, y: 33 }, { x: 12, y: 16 },
       { x: 19, y: 17 }, { x: 23, y: 31 }, { x: 34, y: 5 }, { x: 58, y: 5 },
-      { x: 59, y: 24 }, { x: 39, y: 28 }, { x: 59, y: 42 }, { x: 20, y: 43 }
+      { x: 59, y: 24 }, { x: 39, y: 28 }, { x: 42, y: 30 }, { x: 52, y: 30 },
+      { x: 56, y: 35 }, { x: 59, y: 42 }, { x: 20, y: 43 }
     ],
     hedges: [
       { x: 24, y: 14 }, { x: 25, y: 14 }, { x: 36, y: 17 }, { x: 37, y: 17 },
       { x: 38, y: 17 }, { x: 19, y: 28 }, { x: 20, y: 28 }, { x: 21, y: 28 }
     ],
     lamps: [{ x: 26, y: 20 }, { x: 35, y: 28 }, { x: 27, y: 35 }, { x: 37, y: 23 }],
-    benches: [{ x: 20, y: 23 }, { x: 36, y: 24 }, { x: 26, y: 31 }],
+    benches: [{ x: 20, y: 23 }, { x: 36, y: 24 }, { x: 26, y: 31 }, { x: 47, y: 35 }],
     flowers: [],
     npcs: []
   };
@@ -1186,12 +1185,21 @@
   const drawTurnstiles = (now) => {
     const opening = gateUnlocked ? Math.min(1, (now - gateOpenedAt) / 550) : 0;
     const eased = 1 - Math.pow(1 - opening, 3);
+    const lightFlash = gateUnlocked && now - gateOpenedAt < 1000;
+    const lightPulse = (Math.sin((now - gateOpenedAt) * 0.02) + 1) / 2;
+    let gateLightColor = "#b64c4c";
+    if (gateUnlocked) {
+      gateLightColor = "#57d99b";
+      if (lightFlash) {
+        gateLightColor = lightPulse < 0.4 ? "#2b805f" : "#b9ffd9";
+      }
+    }
     for (const tileX of welcomeWorld.turnstiles) {
       const x = tileX * TILE - camera.x;
       const y = 8 * TILE - camera.y;
       context.fillStyle = "#4e595e";
       context.fillRect(x + 2, y + 1, 12, 13);
-      context.fillStyle = gateUnlocked ? "#57d99b" : "#b64c4c";
+      context.fillStyle = gateLightColor;
       context.fillRect(x + 5, y + 2, 6, 2);
       context.fillStyle = "#c8d1d2";
       context.fillRect(x + 4, y + 5, 8, 6);
@@ -1684,14 +1692,26 @@
 
   const showStudentCard = () => {
     studentCardShown = true;
+    window.clearTimeout(studentCardTimer);
+    studentCardModal.classList.remove("is-leaving");
     studentCardModal.hidden = false;
+    studentCardTimer = window.setTimeout(hideStudentCard, 3200);
     studentCardClose.focus();
   };
 
   const hideStudentCard = () => {
-    studentCardShown = false;
-    studentCardModal.hidden = true;
-    canvas.focus();
+    if (!studentCardShown || studentCardModal.classList.contains("is-leaving")) {
+      return;
+    }
+    window.clearTimeout(studentCardTimer);
+    studentCardModal.classList.add("is-leaving");
+    studentCardTimer = window.setTimeout(() => {
+      studentCardShown = false;
+      studentCardModal.hidden = true;
+      studentCardModal.classList.remove("is-leaving");
+      studentCardTimer = 0;
+      canvas.focus();
+    }, reducedMotion ? 0 : 420);
   };
 
   const activateWorld = (sceneName, x, y, facing) => {

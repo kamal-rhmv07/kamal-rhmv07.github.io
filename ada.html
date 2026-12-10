@@ -68,19 +68,30 @@
         </canvas>
         <div class="game-message" id="game-message" role="status" aria-live="polite" hidden></div>
         <section class="student-card-modal" id="student-card-modal" role="dialog" aria-modal="true" aria-labelledby="student-card-name" hidden>
-          <button class="modal-close" id="student-card-close" type="button" aria-label="Close student card">×</button>
-          <p class="card-label">ADA UNIVERSITY · STUDENT ID</p>
-          <div class="student-card-content">
-            <div class="card-portrait" aria-hidden="true">
-              <span class="portrait-hair"></span><span class="portrait-face"></span><span class="portrait-shirt"></span>
-            </div>
-            <div>
-              <h2 id="student-card-name">Kamal Rahimov</h2>
-              <p>Information Technologies · Class of 2030</p>
-            </div>
+          <div class="id-card-header">
+            <p class="id-card-university">ADA UNIVERSITY</p>
           </div>
-          <div class="card-barcode" aria-hidden="true"></div>
-          <p class="card-number">ADA · 2030 · KR</p>
+          <div class="id-card-mark" aria-hidden="true">
+            <span>ADA</span>
+            <i></i><i></i><i></i>
+          </div>
+          <button class="modal-close" id="student-card-close" type="button" aria-label="Close student card">×</button>
+          <div class="id-card-content">
+            <div class="card-photo-frame">
+              <div class="card-portrait" aria-hidden="true">
+                <span class="portrait-hair"></span><span class="portrait-face"></span><span class="portrait-shirt"></span>
+              </div>
+            </div>
+            <h2 class="id-card-name" id="student-card-name">
+              <span>Kamal</span>
+              <span>Rahimov</span>
+            </h2>
+          </div>
+          <div class="id-card-band">
+            <span>STUDENT</span>
+            <span>ID : P000012345</span>
+          </div>
+          <span class="id-card-corner" aria-hidden="true"></span>
         </section>
         <section class="dialogue-box" id="dialogue-box" role="dialog" aria-labelledby="dialogue-name" aria-live="polite" hidden>
           <p class="dialogue-name" id="dialogue-name"></p>

@@ -347,17 +347,98 @@
   top: 50%;
   left: 50%;
   width: min(88%, 26rem);
-  padding: clamp(0.85rem, 3vw, 1.4rem);
-  border: 2px solid #b8c5c8;
-  color: #10191c;
-  background: linear-gradient(145deg, #f1f3eb, #c8d9d4);
-  box-shadow: 0 0 0 999px rgb(0 0 0 / 68%), 0 0 2rem rgb(96 230 195 / 25%);
+  height: min(56vw, 230px);
+  min-height: min(185px, calc(100% - 20px));
+  max-height: calc(100% - 20px);
+  overflow: hidden;
+  border: 1px solid #d9dee7;
+  border-radius: 18px;
+  color: #424650;
+  background: #fff;
+  box-shadow: 0 0 0 999px rgb(0 0 0 / 68%), 0 14px 36px rgb(12 25 48 / 38%);
   transform: translate(-50%, -50%);
+  font-family: Arial, Helvetica, sans-serif;
+  animation: student-card-slide-up 420ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
 }
 
 .student-card-modal[hidden],
 .game-message[hidden] {
   display: none;
+}
+
+@keyframes student-card-slide-up {
+  from {
+    opacity: 0;
+    transform: translate(-50%, calc(-50% + 48px));
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, -50%);
+  }
+}
+
+@keyframes student-card-slide-away {
+  to {
+    opacity: 0;
+    transform: translate(-50%, calc(-50% - 58px));
+  }
+}
+
+.student-card-modal.is-leaving {
+  animation: student-card-slide-away 420ms ease-in forwards;
+}
+
+.id-card-header {
+  position: relative;
+  z-index: 1;
+  height: 68px;
+  padding: 18px 34% 0 18px;
+}
+
+.id-card-university {
+  width: min(100%, 210px);
+  margin: 0;
+  padding: 0 8px 8px 0;
+  border-bottom: 1px solid #2b3f6b;
+  color: #2b3f6b;
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: 1.1px;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+.id-card-mark {
+  position: absolute;
+  top: 0;
+  right: 0;
+  display: flex;
+  width: 31%;
+  min-width: 90px;
+  max-width: 128px;
+  height: 72px;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 4px;
+  padding: 8px 38px 8px 14px;
+  border-bottom-left-radius: 28px;
+  color: #fff;
+  background: #2b4a7a;
+}
+
+.id-card-mark span {
+  font-size: 15px;
+  font-weight: 800;
+  letter-spacing: 1.5px;
+  line-height: 1;
+}
+
+.id-card-mark i {
+  display: block;
+  width: 27px;
+  height: 2px;
+  background: #fff;
 }
 
 .dialogue-box {
@@ -406,55 +487,91 @@
 
 .modal-close {
   position: absolute;
-  top: 0.35rem;
-  right: 0.45rem;
-  width: 1.8rem;
-  height: 1.8rem;
-  border: 1px solid #75888a;
-  color: #172528;
+  z-index: 2;
+  top: 0.45rem;
+  right: 0.5rem;
+  display: grid;
+  width: 1.45rem;
+  height: 1.45rem;
+  place-items: center;
+  border: 1px solid rgb(255 255 255 / 65%);
+  border-radius: 50%;
+  color: #fff;
   background: transparent;
-  font-size: 1.2rem;
+  font-family: Arial, Helvetica, sans-serif;
+  font-size: 1rem;
+  line-height: 1;
   cursor: pointer;
 }
 
-.card-label,
-.card-number {
-  margin: 0;
-  color: #37565a;
-  font-family: "Press Start 2P", monospace;
-  font-size: 8px;
-  font-weight: 800;
-  letter-spacing: 0.12em;
-}
-
-.student-card-content {
+.id-card-content {
+  position: absolute;
+  top: 68px;
+  right: 18px;
+  bottom: 50px;
+  left: 18px;
   display: flex;
   align-items: center;
-  gap: 0.8rem;
-  margin: 0.8rem 0;
+  gap: 14px;
 }
 
-.student-card-content h2 {
-  margin: 0 0 0.25rem;
-  font-family: "Press Start 2P", monospace;
-  font-size: 16px;
-  font-weight: 400;
-  line-height: 1.5;
-  text-transform: uppercase;
+.card-photo-frame {
+  flex: 0 0 auto;
+  padding: 4px;
+  border: 1px solid #d7dbe2;
+  background: #fff;
+  box-shadow: 0 1px 3px rgb(25 39 61 / 18%);
 }
 
-.student-card-content > div {
-  min-width: 0;
-}
-
-.student-card-content p {
+.id-card-name {
+  display: flex;
+  flex-direction: column;
   margin: 0;
-  color: #40585a;
-  font-family: "Press Start 2P", monospace;
-  font-size: 8px;
-  line-height: 2;
+  color: #41444b;
+  font-size: clamp(18px, 4.4vw, 24px);
   font-weight: 700;
-  overflow-wrap: anywhere;
+  line-height: 1.35;
+}
+
+.id-card-band {
+  position: absolute;
+  z-index: 1;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  height: 58px;
+  background: #8b1e3f;
+  clip-path: polygon(0 38%, 100% 0, 100% 100%, 0 100%);
+}
+
+.id-card-band span {
+  position: absolute;
+  bottom: 11px;
+  color: #fff;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 1px;
+  transform: rotate(-4deg);
+  white-space: nowrap;
+}
+
+.id-card-band span:first-child {
+  left: 20px;
+}
+
+.id-card-band span:last-child {
+  right: 20px;
+}
+
+.id-card-corner {
+  position: absolute;
+  z-index: 2;
+  bottom: 0;
+  left: 0;
+  width: 18px;
+  height: 18px;
+  background: #6f1531;
+  clip-path: polygon(0 0, 0 100%, 100% 100%);
 }
 
 .card-portrait {
@@ -500,12 +617,6 @@
   background: #13233c;
 }
 
-.card-barcode {
-  height: 0.75rem;
-  margin: 0.5rem 0 0.35rem;
-  background: repeating-linear-gradient(90deg, #172528 0 2px, transparent 2px 4px, #172528 4px 5px, transparent 5px 8px);
-}
-
 @media (max-width: 720px), (pointer: coarse) {
   .game-toolbar {
     display: grid;
@@ -549,6 +660,60 @@
 }
 
 @media (max-width: 380px) {
+  .id-card-header {
+    height: 58px;
+    padding: 14px 34% 0 12px;
+  }
+
+  .id-card-university {
+    font-size: 11px;
+    letter-spacing: 0.8px;
+  }
+
+  .id-card-mark {
+    height: 62px;
+    min-width: 82px;
+    padding-left: 10px;
+    padding-right: 32px;
+  }
+
+  .id-card-mark span {
+    font-size: 13px;
+  }
+
+  .id-card-content {
+    top: 58px;
+    right: 12px;
+    bottom: 46px;
+    left: 12px;
+    gap: 9px;
+  }
+
+  .card-photo-frame {
+    padding: 2px;
+  }
+
+  .id-card-name {
+    font-size: 18px;
+  }
+
+  .id-card-band {
+    height: 52px;
+  }
+
+  .id-card-band span {
+    bottom: 10px;
+    font-size: 10px;
+    letter-spacing: 0.6px;
+  }
+
+  .id-card-band span:first-child {
+    left: 14px;
+  }
+
+  .id-card-band span:last-child {
+    right: 12px;
+  }
   .room-checklist {
     grid-template-columns: 1fr;
   }
@@ -564,8 +729,14 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .student-card-modal,
   .skip-button,
   .skip-info-links .action-button {
     transition: none;
+  }
+
+  .student-card-modal,
+  .student-card-modal.is-leaving {
+    animation-duration: 1ms;
   }
 }
