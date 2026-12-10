@@ -1,8 +1,8 @@
 (() => {
   // World and viewport use native 16-pixel tiles; CSS scales the canvas crisply.
   const TILE = 16;
-  const VIEW_WIDTH = 320;
-  const VIEW_HEIGHT = 192;
+  const VIEW_WIDTH = 480;
+  const VIEW_HEIGHT = 288;
   let MAP_WIDTH = 60;
   let MAP_HEIGHT = 38;
   const PLAYER_SPEED = 68;
@@ -13,6 +13,7 @@
   const skipInfo = document.querySelector("#skip-info");
   const questGoal = document.querySelector("#quest-goal");
   const roomChecklist = document.querySelector("#room-checklist");
+  const roomVisitPanel = document.querySelector("#room-visit-panel");
   const actionButton = document.querySelector("#action-button");
   const gameMessage = document.querySelector("#game-message");
   const studentCardModal = document.querySelector("#student-card-modal");
@@ -173,7 +174,9 @@
   };
   const welcomeMap = makeOutdoorWorld(40, 40);
   addOutdoorRect(welcomeMap, 2, 0, 7, 40, "road");
-  addOutdoorRect(welcomeMap, 15, 0, 10, 40, "stone");
+  addOutdoorRect(welcomeMap, 16, 0, 1, 40, "border");
+  addOutdoorRect(welcomeMap, 17, 0, 5, 40, "stone");
+  addOutdoorRect(welcomeMap, 22, 0, 1, 40, "border");
   addOutdoorRect(welcomeMap, 8, 21, 21, 4, "stone");
   addOutdoorRect(welcomeMap, 27, 4, 12, 16, "buildingFloor");
   const welcomeSolids = new Set();
@@ -184,7 +187,7 @@
   addSolidRect(welcomeSolids, 28, 4, 1, 7);
   addSolidRect(welcomeSolids, 28, 15, 1, 5);
   addSolidRect(welcomeSolids, 30, 12, 4, 1);
-  addSolidRect(welcomeSolids, 14, 8, 12, 1);
+  addSolidRect(welcomeSolids, 16, 8, 7, 1);
   const welcomeWorld = {
     map: welcomeMap,
     width: 40,
@@ -192,26 +195,62 @@
     solidTiles: welcomeSolids,
     buildings: [{ id: "welcome", x: 27, y: 4, width: 12, height: 16, name: "WELCOME CENTER" }],
     trees: [
-      ...[11, 16, 21, 26, 31, 36].map((y) => ({ x: 10, y })),
-      ...[22, 27, 32, 37].map((y) => ({ x: 27, y }))
+      ...Array.from({ length: 20 }, (_, index) => ({ x: 15, y: index * 2 })),
+      ...Array.from({ length: 20 }, (_, index) => ({ x: 23, y: index * 2 }))
+        .filter((tree) => tree.y < 10 || tree.y > 16)
     ],
     hedges: [
-      ...Array.from({ length: 10 }, (_, index) => ({ x: 13, y: 25 + index })),
-      ...Array.from({ length: 10 }, (_, index) => ({ x: 26, y: 25 + index })),
-      ...Array.from({ length: 6 }, (_, index) => ({ x: 13, y: 1 + index }))
+      ...Array.from({ length: 40 }, (_, y) => ({ x: 16, y })),
+      ...Array.from({ length: 40 }, (_, y) => ({ x: 22, y }))
+        .filter((hedge) => hedge.y < 12 || hedge.y > 15)
     ],
-    lamps: [{ x: 12, y: 28 }, { x: 27, y: 28 }, { x: 12, y: 17 }, { x: 27, y: 17 }],
-    benches: [{ x: 10, y: 22 }, { x: 28, y: 22 }],
-    turnstiles: [15, 17, 19, 21, 23],
-    npcs: [{
-      name: "Security guard",
-      role: "security",
-      x: 35 * TILE,
-      y: 13 * TILE,
-      facing: "left",
-      actionUntil: 0,
-      palette: { H: "#17191d", S: "#bd8f70", E: "#111", T: "#172333", P: "#101820", B: "#0b1118" }
-    }]
+    lamps: [
+      ...[3, 9, 17, 27, 35].map((y) => ({ x: 10, y })),
+      ...[23, 29, 35].map((y) => ({ x: 26, y }))
+    ],
+    benches: [{ x: 10, y: 27 }, { x: 27, y: 27 }],
+    flowers: [
+      { x: 3, y: 12, color: "#f3d567" }, { x: 8, y: 16, color: "#f3eee2" },
+      { x: 28, y: 24, color: "#f3d567" }, { x: 31, y: 29, color: "#f3eee2" },
+      { x: 5, y: 32, color: "#d8a9e3" }, { x: 30, y: 36, color: "#d8a9e3" }
+    ],
+    turnstiles: [17, 18, 19, 20, 21],
+    npcs: [
+      {
+        name: "Security guard",
+        role: "security",
+        x: 35 * TILE,
+        y: 13 * TILE,
+        facing: "left",
+        actionUntil: 0,
+        palette: { H: "#17191d", S: "#bd8f70", E: "#111", T: "#172333", P: "#101820", B: "#0b1118" }
+      },
+      ...[
+        { x: 18 * TILE + 8, y: 17 * TILE, minY: 14, maxY: 21, direction: 1, shirt: "#a34642" },
+        { x: 20 * TILE + 8, y: 28 * TILE, minY: 24, maxY: 32, direction: -1, shirt: "#568268" },
+        { x: 21 * TILE + 8, y: 36 * TILE, minY: 33, maxY: 38, direction: 1, shirt: "#9868a8" }
+      ].map((student, index) => ({
+        name: `Student ${index + 1}`,
+        role: "walker",
+        x: student.x,
+        y: student.y,
+        minY: student.minY * TILE,
+        maxY: student.maxY * TILE,
+        direction: student.direction,
+        facing: student.direction > 0 ? "down" : "up",
+        moving: true,
+        walkTime: index * 0.2,
+        speed: 13,
+        palette: {
+          H: ["#2c2422", "#ba8148", "#34221c"][index],
+          S: "#e1b18d",
+          E: "#171717",
+          T: student.shirt,
+          P: "#334156",
+          B: "#17191d"
+        }
+      }))
+    ]
   };
   const campusMap = makeOutdoorWorld(64, 48);
   addOutdoorRect(campusMap, 28, 0, 6, 48, "stone");
@@ -262,10 +301,11 @@
     ],
     lamps: [{ x: 26, y: 20 }, { x: 35, y: 28 }, { x: 27, y: 35 }, { x: 37, y: 23 }],
     benches: [{ x: 20, y: 23 }, { x: 36, y: 24 }, { x: 26, y: 31 }],
+    flowers: [],
     npcs: []
   };
   for (const tree of welcomeWorld.trees) {
-    addSolidRect(welcomeWorld.solidTiles, tree.x, tree.y, 2, 2);
+    addSolidRect(welcomeWorld.solidTiles, tree.x, tree.y + 1, 1, 1);
   }
   for (const hedge of welcomeWorld.hedges) {
     addSolidRect(welcomeWorld.solidTiles, hedge.x, hedge.y, 1, 1);
@@ -277,7 +317,7 @@
     addSolidRect(welcomeWorld.solidTiles, lamp.x, lamp.y, 1, 1);
   }
   for (const tree of campusWorld.trees) {
-    addSolidRect(campusWorld.solidTiles, tree.x, tree.y, 2, 2);
+    addSolidRect(campusWorld.solidTiles, tree.x, tree.y + 1, 1, 1);
   }
   for (const hedge of campusWorld.hedges) {
     addSolidRect(campusWorld.solidTiles, hedge.x, hedge.y, 1, 1);
@@ -666,10 +706,21 @@
           context.fillRect(x, y, TILE, TILE);
           context.fillStyle = "#686e71";
           context.fillRect(x, y + 15, TILE, 1);
+          if (tileX === 8) {
+            context.fillStyle = "#e8e9df";
+            context.fillRect(x + 14, y, 1, TILE);
+          }
           if (tileX === 5 && tileY % 4 < 2) {
             context.fillStyle = "#e7c84a";
             context.fillRect(x + 7, y + 3, 2, 8);
           }
+        } else if (type === "border") {
+          context.fillStyle = (tileY % 2 === 0) ? "#727775" : "#7c817e";
+          context.fillRect(x, y, TILE, TILE);
+          context.fillStyle = "#969a94";
+          context.fillRect(x + 2, y + 2, 12, 1);
+          context.fillStyle = "#626966";
+          context.fillRect(x, y + 14, TILE, 2);
         } else {
           const stone = ["#c9c8bd", "#d0cfc4", "#c3c4ba", "#d5d3c8"][(tileX * 5 + tileY * 3) % 4];
           context.fillStyle = type === "buildingFloor" ? "#b9d0ca" : stone;
@@ -677,41 +728,79 @@
           context.fillStyle = type === "buildingFloor" ? "#a3bbb5" : "#b7b7ad";
           context.fillRect(x, y + TILE - 1, TILE, 1);
           context.fillRect(x + TILE - 1, y, 1, TILE);
+          if (activeScene === "welcome" && tileX === 17) {
+            context.fillStyle = "#747975";
+            context.fillRect(x, y, 2, TILE);
+          } else if (activeScene === "welcome" && tileX === 21) {
+            context.fillStyle = "#747975";
+            context.fillRect(x + TILE - 2, y, 2, TILE);
+          }
+          if (type === "stone" && (tileX * 7 + tileY * 3) % 11 === 0) {
+            context.fillStyle = "#a9aaa2";
+            context.fillRect(x + 4, y + 7, 3, 1);
+            context.fillRect(x + 7, y + 8, 2, 1);
+          }
         }
       }
     }
   };
 
-  const drawPineTree = (tree) => {
+  const drawPineTree = (tree, canopyLayer) => {
     const x = tree.x * TILE - camera.x;
     const y = tree.y * TILE - camera.y;
-    context.fillStyle = "rgb(24 43 34 / 35%)";
-    context.fillRect(x - 2, y + 11, 21, 7);
-    context.fillStyle = "#644a35";
-    context.fillRect(x + 6, y + 8, 6, 9);
-    context.fillStyle = "#183d32";
-    context.fillRect(x + 2, y + 1, 13, 12);
-    context.fillRect(x, y + 4, 17, 8);
-    context.fillRect(x + 4, y - 1, 9, 5);
-    context.fillStyle = "#245742";
-    context.fillRect(x + 3, y + 2, 10, 7);
-    context.fillRect(x + 1, y + 5, 14, 5);
-    context.fillStyle = "#37704d";
-    context.fillRect(x + 5, y + 2, 4, 3);
-    context.fillRect(x + 2, y + 6, 4, 2);
+    if (canopyLayer) {
+      context.fillStyle = "#173b30";
+      context.fillRect(x - 5, y + 1, 32, 18);
+      context.fillRect(x, y - 5, 22, 28);
+      context.fillRect(x + 4, y - 8, 14, 4);
+      context.fillStyle = "#20533d";
+      context.fillRect(x - 2, y - 2, 25, 16);
+      context.fillRect(x + 2, y + 11, 18, 8);
+      context.fillStyle = "#2f6b49";
+      context.fillRect(x + 1, y, 16, 8);
+      context.fillRect(x - 2, y + 5, 8, 5);
+      context.fillStyle = "#4a8051";
+      context.fillRect(x + 4, y + 1, 6, 3);
+      context.fillRect(x + 15, y + 7, 4, 3);
+      return;
+    }
+
+    context.fillStyle = "rgb(24 43 34 / 13%)";
+    context.fillRect(x - 11, y + 22, 43, 16);
+    context.fillStyle = "rgb(24 43 34 / 22%)";
+    context.fillRect(x - 5, y + 24, 33, 12);
+    context.fillStyle = "#684a31";
+    context.fillRect(x + 9, y + 7, 8, 29);
+    context.fillStyle = "#8b6340";
+    context.fillRect(x + 10, y + 10, 2, 24);
   };
 
   const drawHedge = (hedge) => {
     const x = hedge.x * TILE - camera.x;
     const y = hedge.y * TILE - camera.y;
-    context.fillStyle = "rgb(30 55 38 / 30%)";
-    context.fillRect(x + 1, y + 11, 15, 4);
+    context.fillStyle = "rgb(30 55 38 / 28%)";
+    context.fillRect(x - 1, y + 12, 19, 5);
     context.fillStyle = "#315d3b";
-    context.fillRect(x + 1, y + 5, 14, 8);
+    context.fillRect(x - 1, y + 5, 18, 9);
     context.fillStyle = "#4d8050";
-    context.fillRect(x + 2, y + 3, 11, 7);
+    context.fillRect(x, y + 3, 16, 8);
     context.fillStyle = "#70a35c";
-    context.fillRect(x + 4, y + 4, 4, 2);
+    context.fillRect(x + 2, y + 4, 5, 2);
+    context.fillRect(x + 10, y + 8, 4, 2);
+  };
+
+  const drawFlowers = (flowers) => {
+    flowers.forEach((flower) => {
+      const x = flower.x * TILE - camera.x;
+      const y = flower.y * TILE - camera.y;
+      context.fillStyle = "#356342";
+      context.fillRect(x + 7, y + 8, 2, 5);
+      context.fillStyle = flower.color;
+      context.fillRect(x + 5, y + 5, 3, 3);
+      context.fillRect(x + 8, y + 4, 3, 3);
+      context.fillStyle = "#f4d45f";
+      context.fillRect(x + 7, y + 6, 2, 2);
+    });
   };
 
   const drawLamp = (lamp) => {
@@ -835,21 +924,27 @@
       context.restore();
     }
     context.fillStyle = "#737e7f";
-    for (const x of [14, 16, 18, 20, 22, 24]) {
-      context.fillRect(x * TILE - camera.x + 7, 8 * TILE - camera.y + 1, 2, 14);
+    const fenceXPositions = [16, 22, ...welcomeWorld.turnstiles.slice(0, -1).map((tileX) => tileX + 1)];
+    for (const x of fenceXPositions) {
+      context.fillRect(x * TILE - camera.x - 1, 8 * TILE - camera.y + 1, 2, 13);
       context.fillStyle = "#c3c9c8";
-      context.fillRect(x * TILE - camera.x + 6, 8 * TILE - camera.y + 1, 4, 2);
+      context.fillRect(x * TILE - camera.x - 2, 8 * TILE - camera.y + 1, 4, 2);
       context.fillStyle = "#737e7f";
     }
   };
 
-  const drawOutdoorScene = (now) => {
+  const drawOutdoorScene = (now, canopyLayer = false) => {
+    if (canopyLayer) {
+      activeWorld.trees.forEach((tree) => drawPineTree(tree, true));
+      return;
+    }
     drawOutdoorTiles();
     activeWorld.buildings.forEach(drawBuilding);
-    activeWorld.trees.forEach(drawPineTree);
+    activeWorld.trees.forEach((tree) => drawPineTree(tree, false));
     activeWorld.hedges.forEach(drawHedge);
     activeWorld.lamps.forEach(drawLamp);
     activeWorld.benches.forEach(drawOutdoorBench);
+    drawFlowers(activeWorld.flowers);
     if (activeScene === "welcome") {
       drawTurnstiles(now);
     }
@@ -945,6 +1040,9 @@
       drawOutdoorScene(now);
     }
     drawCharacters(now);
+    if (activeScene !== "buildingB") {
+      drawOutdoorScene(now, true);
+    }
     if (sceneTransition) {
       const progress = sceneTransition.elapsed / sceneTransition.duration;
       const alpha = progress < 0.5 ? progress * 2 : (1 - progress) * 2;
@@ -972,7 +1070,7 @@
       if (activeScene === "buildingB") {
         return tile !== "floor" || solidTiles.has(tileKey(tileX, tileY));
       }
-      if (activeScene === "welcome" && !gateUnlocked && tileX >= 14 && tileX <= 25 && tileY === 8) {
+      if (activeScene === "welcome" && !gateUnlocked && tileX >= 16 && tileX <= 22 && tileY === 8) {
         return true;
       }
       return tile === undefined || solidTiles.has(tileKey(tileX, tileY));
@@ -1024,6 +1122,7 @@
     activeScene = sceneName;
     if (sceneName === "buildingB") {
       buildingBVisited = true;
+      roomVisitPanel.hidden = false;
       activeWorld = buildingB;
       map = buildingB.map;
       solidTiles = buildingB.solidTiles;
@@ -1132,8 +1231,19 @@
     }
   };
 
-  const updateNPCs = () => {
+  const updateNPCs = (deltaTime) => {
     getNpcs().forEach((npc) => {
+      if (npc.role === "walker") {
+        npc.y += npc.direction * npc.speed * deltaTime;
+        npc.walkTime += deltaTime;
+        if (npc.y <= npc.minY || npc.y >= npc.maxY) {
+          npc.y = clamp(npc.y, npc.minY, npc.maxY);
+          npc.direction *= -1;
+        }
+        npc.facing = npc.direction > 0 ? "down" : "up";
+        npc.moving = true;
+        return;
+      }
       const deltaX = player.x - npc.x;
       const deltaY = player.y - npc.y;
       if (Math.hypot(deltaX, deltaY) > TILE * 5) {
@@ -1180,13 +1290,13 @@
         player.y = nextY;
       } else if (activeScene === "welcome" && !gateUnlocked && moveY < 0 &&
         player.y > 8 * TILE && player.y < 11 * TILE &&
-        player.x >= 14 * TILE && player.x <= 26 * TILE) {
+        player.x >= 16 * TILE && player.x <= 23 * TILE) {
         showMessage("Scan your student card first.", 1800);
       }
     }
 
     updateRoomChecklist();
-    updateNPCs();
+    updateNPCs(deltaTime);
     updateSceneDoors();
   };
 
@@ -1250,11 +1360,14 @@
       return;
     }
 
-    if (activeScene === "welcome" && Math.hypot(player.x - 20 * TILE, player.y - 8 * TILE) < TILE * 4.5) {
+    const nearTurnstile = welcomeWorld.turnstiles.some((tileX) =>
+      Math.hypot(player.x - (tileX + 0.5) * TILE, player.y - 8.5 * TILE) < TILE * 2.5
+    );
+    if (activeScene === "welcome" && nearTurnstile) {
       if (!gateUnlocked) {
         gateUnlocked = true;
         gateOpenedAt = performance.now();
-        for (let x = 14; x <= 25; x += 1) {
+        for (let x = 16; x <= 22; x += 1) {
           welcomeWorld.solidTiles.delete(tileKey(x, 8));
         }
         questGoal.textContent = "Find Building B";
@@ -1308,7 +1421,7 @@
       const cameraLead = activeScene === "campus"
         ? TILE * 4
         : activeScene === "welcome" && player.y > TILE * 20
-          ? -TILE * 5
+          ? -TILE * 2
           : 0;
       const targetX = clamp(player.x - VIEW_WIDTH / 2 + cameraLead, 0, MAP_WIDTH * TILE - VIEW_WIDTH);
       const targetY = clamp(player.y - VIEW_HEIGHT / 2, 0, MAP_HEIGHT * TILE - VIEW_HEIGHT);
