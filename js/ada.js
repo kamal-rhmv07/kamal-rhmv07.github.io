@@ -2978,7 +2978,26 @@
     oscillator.addEventListener("ended", () => audio.close(), { once: true });
   };
 
+  // Renders the ID photo from the selected skin: head and shoulders, front view, on light grey.
+  const portraitSource = document.createElement("canvas");
+  portraitSource.width = 16;
+  portraitSource.height = 26;
+  const portraitSourceContext = portraitSource.getContext("2d");
+  const drawStudentCardPortrait = () => {
+    const portraitCanvas = document.querySelector("#card-portrait-canvas");
+    const portraitContext = portraitCanvas.getContext("2d");
+    portraitSourceContext.clearRect(0, 0, 16, 26);
+    window.AdaPlayerSprite.draw(
+      portraitSourceContext, 0, 0, { facing: "down", moving: false, walkTime: 0 }, 0, window.AdaTitle.getSkin()
+    );
+    portraitContext.imageSmoothingEnabled = false;
+    portraitContext.fillStyle = "#d9dde0";
+    portraitContext.fillRect(0, 0, portraitCanvas.width, portraitCanvas.height);
+    portraitContext.drawImage(portraitSource, 0, 0, 16, 18, 0, 0, portraitCanvas.width, portraitCanvas.height);
+  };
+
   const showStudentCard = () => {
+    drawStudentCardPortrait();
     studentCardShown = true;
     window.clearTimeout(studentCardTimer);
     studentCardModal.classList.remove("is-leaving");
@@ -3183,7 +3202,7 @@
   };
 
   const updatePlayer = (deltaTime) => {
-    if (window.AdaTitle.isActive() || studentCardShown || sceneTransition || activeDialogue || window.AdaMiniGames.isOpen()) {
+    if (window.AdaTitle.isActive() || window.AdaSwipe.isOpen() || studentCardShown || sceneTransition || activeDialogue || window.AdaMiniGames.isOpen()) {
       player.moving = false;
       return;
     }
@@ -3243,7 +3262,7 @@
     if (window.AdaTitle.isActive()) {
       return;
     }
-    if (window.AdaMiniGames.isOpen()) {
+    if (window.AdaMiniGames.isOpen() || window.AdaSwipe.isOpen()) {
       if (event.code.startsWith("Arrow") || event.code === "Space") {
         event.preventDefault();
       }
@@ -3335,7 +3354,7 @@
   runButton.addEventListener("lostpointercapture", releaseRun);
 
   const triggerAction = () => {
-    if (window.AdaTitle.isActive() || window.AdaMiniGames.isOpen()) {
+    if (window.AdaTitle.isActive() || window.AdaSwipe.isOpen() || window.AdaMiniGames.isOpen()) {
       return;
     }
     if (activeDialogue) {
@@ -3373,14 +3392,21 @@
 
     if (isNearTurnstile()) {
       if (!gateUnlocked) {
-        gateUnlocked = true;
-        gateOpenedAt = performance.now();
-        for (let x = 16; x <= 22; x += 1) {
-          welcomeWorld.solidTiles.delete(tileKey(x, 8));
-        }
-        updateQuestGoal();
-        playScanBeep();
-        showStudentCard();
+        pressedKeys.clear();
+        runHeld = false;
+        window.AdaSwipe.open({
+          skin: window.AdaTitle.getSkin(),
+          onBeep: playScanBeep,
+          onSuccess: () => {
+            gateUnlocked = true;
+            gateOpenedAt = performance.now();
+            for (let x = 16; x <= 22; x += 1) {
+              welcomeWorld.solidTiles.delete(tileKey(x, 8));
+            }
+            updateQuestGoal();
+            showStudentCard();
+          }
+        });
       } else {
         showMessage("Your student card is already accepted. Go on through!");
       }

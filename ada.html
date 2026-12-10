@@ -18,6 +18,7 @@
   <script src="js/npc-sprites.js" defer></script>
   <script src="js/player-sprite.js" defer></script>
   <script src="js/title.js" defer></script>
+  <script src="js/swipe.js" defer></script>
   <script src="js/ada.js" defer></script>
 </head>
 <body>
@@ -128,7 +129,7 @@
           <div class="id-card-content">
             <div class="card-photo-frame">
               <div class="card-portrait" aria-hidden="true">
-                <span class="portrait-hair"></span><span class="portrait-face"></span><span class="portrait-shirt"></span>
+                <canvas id="card-portrait-canvas" width="64" height="72"></canvas>
               </div>
             </div>
             <h2 class="id-card-name" id="student-card-name">
@@ -146,6 +147,25 @@
           <p class="dialogue-name" id="dialogue-name"></p>
           <p class="dialogue-text" id="dialogue-text"></p>
           <p class="dialogue-prompt">E / Space / A · Next</p>
+        </section>
+        <section class="swipe-modal" id="swipe-modal" role="dialog" aria-modal="true" aria-label="Scan your student card" hidden>
+          <div class="swipe-panel">
+            <button class="modal-close swipe-close" id="swipe-close" type="button" aria-label="Close card reader">×</button>
+            <p class="swipe-title">Card reader</p>
+            <div class="swipe-stage" id="swipe-stage">
+              <div class="swipe-reader">
+                <div class="swipe-screen" id="swipe-screen">Ready</div>
+                <span class="swipe-light" id="swipe-light"></span>
+                <div class="swipe-slot"></div>
+              </div>
+              <div class="swipe-card" id="swipe-card">
+                <canvas id="swipe-portrait" width="64" height="72" aria-hidden="true"></canvas>
+                <span class="swipe-card-lines"><b>KAMAL RAHIMOV</b><i>STUDENT</i></span>
+                <span class="swipe-card-stripe"></span>
+              </div>
+            </div>
+            <p class="swipe-hint" id="swipe-hint">Drag your card through the reader at a steady speed.</p>
+          </div>
         </section>
         <section class="mini-game-modal" id="mini-game-modal" role="dialog" aria-modal="true" aria-live="polite" aria-label="Campus activity" hidden>
           <div class="mini-game-content" id="mini-game-content"></div>
