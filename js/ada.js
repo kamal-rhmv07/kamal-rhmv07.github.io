@@ -2673,112 +2673,9 @@
     return `#${adjusted.map((channel) => channel.toString(16).padStart(2, "0")).join("")}`;
   };
 
+  // The player sprite and its skins live in js/player-sprite.js.
   const drawKamalSprite = (x, y, character, now) => {
-    const phase = character.moving ? Math.floor(character.walkTime * 12) % 4 : 0;
-    const swing = character.moving ? [-1, 0, 1, 0][phase] : 0;
-    const breathing = character.moving ? 0 : Math.round(Math.sin(now * 0.003) * 0.5);
-    const top = y + breathing;
-    const pixel = (px, py, width, height, color) => {
-      context.fillStyle = color;
-      context.fillRect(x + px, top + py, width, height);
-    };
-
-    const drawBody = (back = false, side = false) => {
-      const leftLeg = swing;
-      const rightLeg = -swing;
-      pixel(3 + leftLeg, 17, 5, 6, "#151a22");
-      pixel(9 + rightLeg, 17, 5, 6, "#151a22");
-      pixel(4 + leftLeg, 18, 3, 4, "#303949");
-      pixel(10 + rightLeg, 18, 3, 4, "#303949");
-      pixel(3 + leftLeg, 22, 5, 2, "#11151b");
-      pixel(9 + rightLeg, 22, 5, 2, "#11151b");
-      pixel(4 + leftLeg, 22, 3, 1, "#f2f3ef");
-      pixel(10 + rightLeg, 22, 3, 1, "#f2f3ef");
-      pixel(5 + leftLeg, 17, 1, 4, "#485367");
-      pixel(11 + rightLeg, 17, 1, 4, "#485367");
-
-      pixel(1, 11 - swing, 4, 7, "#171b23");
-      pixel(11, 11 + swing, 4, 7, "#171b23");
-      pixel(2, 12 - swing, 2, 5, "#d5a17e");
-      pixel(12, 12 + swing, 2, 5, "#d5a17e");
-      pixel(2, 10, 4, 4, "#171b23");
-      pixel(10, 10, 4, 4, "#171b23");
-      pixel(3, 11, 3, 3, "#14233b");
-      pixel(10, 11, 3, 3, "#14233b");
-
-      pixel(3, 10, 10, 9, "#10151d");
-      pixel(4, 11, 8, 7, "#14233b");
-      pixel(5, 11, 6, 1, "#263650");
-      pixel(4, 16, 8, 1, "#0e1b30");
-      if (!back) {
-        pixel(8, 13, 2, 2, "#f0f2ed");
-        pixel(8, 13, 1, 1, "#c8d3df");
-      } else {
-        pixel(7, 12, 2, 1, "#263650");
-      }
-
-      pixel(6, 9, 4, 3, "#11151b");
-      pixel(7, 10, 2, 2, "#d9a77f");
-      pixel(3, 3, 10, 8, "#11151b");
-      pixel(4, 4, side ? 6 : 8, 6, "#d9a77f");
-      pixel(4, 5, 2, 4, "#c99270");
-      pixel(6, 4, 5, 1, "#edc09a");
-      if (side) {
-        pixel(10, 6, 2, 3, "#11151b");
-        pixel(11, 6, 1, 2, "#d9a77f");
-      } else {
-        pixel(2, 6, 2, 3, "#11151b");
-        pixel(12, 6, 2, 3, "#11151b");
-        pixel(3, 6, 1, 2, "#d9a77f");
-        pixel(13, 6, 1, 2, "#d9a77f");
-      }
-
-      pixel(3, 2, 10, 4, "#241811");
-      pixel(2, 3, 12, 3, "#302018");
-      pixel(3, 1, 3, 2, "#39251e");
-      pixel(7, 1, 5, 2, "#39251e");
-      pixel(3, 3, 2, 3, "#39251e");
-      pixel(11, 3, 3, 3, "#39251e");
-      pixel(5, 2, 4, 1, "#684634");
-      pixel(10, 3, 2, 1, "#684634");
-      if (back) {
-        pixel(4, 5, 8, 5, "#39251e");
-        pixel(5, 4, 6, 4, "#302018");
-        pixel(6, 2, 4, 1, "#684634");
-      } else if (side) {
-        pixel(4, 5, 6, 2, "#39251e");
-        pixel(4, 7, 2, 2, "#302018");
-        pixel(5, 7, 2, 2, "#fffaf0");
-        pixel(6, 7, 1, 2, "#171717");
-        pixel(3, 9, 1, 1, "#bd896d");
-        pixel(5, 10, 2, 1, "#704638");
-      } else {
-        pixel(4, 5, 5, 2, "#39251e");
-        pixel(9, 5, 3, 1, "#39251e");
-        pixel(5, 6, 2, 1, "#302018");
-        pixel(9, 6, 2, 1, "#302018");
-        pixel(5, 7, 2, 2, "#fffaf0");
-        pixel(10, 7, 2, 2, "#fffaf0");
-        pixel(6, 7, 1, 2, "#171717");
-        pixel(10, 7, 1, 2, "#171717");
-        pixel(5, 7, 1, 1, "#fff");
-        pixel(8, 9, 1, 1, "#bd896d");
-        pixel(7, 10, 2, 1, "#704638");
-      }
-    };
-
-    if (character.facing === "up" || character.facing === "down") {
-      drawBody(character.facing === "up");
-      return;
-    }
-
-    context.save();
-    if (character.facing === "right") {
-      context.translate(x * 2 + 16, 0);
-      context.scale(-1, 1);
-    }
-    drawBody(false, true);
-    context.restore();
+    window.AdaPlayerSprite.draw(context, x, y, character, now, window.AdaTitle.getSkin());
   };
 
   const drawNpcSprite = (x, y, character, now) => {
@@ -2868,7 +2765,9 @@
     } else {
       drawOutdoorScene(now);
     }
-    guide.drawPath(context, camera, player, now);
+    if (!window.AdaTitle.isActive()) {
+      guide.drawPath(context, camera, player, now);
+    }
     drawCharacters(now);
     if (activeScene === "welcome" || activeScene === "campus") {
       drawOutdoorScene(now, true);
@@ -2878,7 +2777,12 @@
     }
     const showGuideTalkPrompt = !activeDialogue && !studentCardShown && !sceneTransition &&
       !getNearbyNpc() && !getNearbyActivity() && !isNearTurnstile();
-    guide.drawRobot(context, camera, now, showGuideTalkPrompt);
+    if (window.AdaTitle.isActive()) {
+      context.fillStyle = "rgb(0 0 0 / 50%)";
+      context.fillRect(0, 0, VIEW_WIDTH, VIEW_HEIGHT);
+    } else {
+      guide.drawRobot(context, camera, now, showGuideTalkPrompt);
+    }
     if (sceneTransition) {
       const progress = sceneTransition.elapsed / sceneTransition.duration;
       const alpha = progress < 0.5 ? progress * 2 : (1 - progress) * 2;
@@ -3279,7 +3183,7 @@
   };
 
   const updatePlayer = (deltaTime) => {
-    if (studentCardShown || sceneTransition || activeDialogue || window.AdaMiniGames.isOpen()) {
+    if (window.AdaTitle.isActive() || studentCardShown || sceneTransition || activeDialogue || window.AdaMiniGames.isOpen()) {
       player.moving = false;
       return;
     }
@@ -3336,9 +3240,19 @@
   };
 
   window.addEventListener("keydown", (event) => {
+    if (window.AdaTitle.isActive()) {
+      return;
+    }
     if (window.AdaMiniGames.isOpen()) {
       if (event.code.startsWith("Arrow") || event.code === "Space") {
         event.preventDefault();
+      }
+      return;
+    }
+    if (event.code === "KeyC" && !event.ctrlKey && !event.metaKey && !event.altKey) {
+      if (!studentCardShown && !sceneTransition && !activeDialogue) {
+        window.AdaTitle.cycleSkin();
+        showMessage(`Skin: ${window.AdaTitle.skinName()}`, 1600);
       }
       return;
     }
@@ -3421,7 +3335,7 @@
   runButton.addEventListener("lostpointercapture", releaseRun);
 
   const triggerAction = () => {
-    if (window.AdaMiniGames.isOpen()) {
+    if (window.AdaTitle.isActive() || window.AdaMiniGames.isOpen()) {
       return;
     }
     if (activeDialogue) {
@@ -3479,7 +3393,11 @@
   };
 
   actionButton.addEventListener("click", triggerAction);
-  guideButton.addEventListener("click", () => guide.showPath(performance.now()));
+  guideButton.addEventListener("click", () => {
+    if (!window.AdaTitle.isActive()) {
+      guide.showPath(performance.now());
+    }
+  });
   studentCardClose.addEventListener("click", hideStudentCard);
 
   skipButton.addEventListener("click", () => {
@@ -3496,17 +3414,30 @@
     }
   });
 
+  window.AdaTitle.init({
+    onStart: () => {
+      pressedKeys.clear();
+      runHeld = false;
+      player.facing = "up";
+      canvas.focus();
+    },
+    onSkip: () => skipButton.click()
+  });
+  player.facing = "down";
+
   let previousTime = 0;
   const renderFrame = (time) => {
     const deltaTime = previousTime ? Math.min((time - previousTime) / 1000, 0.1) : 0;
     previousTime = time;
 
     if (!gameSection.hidden) {
+      const titleActive = window.AdaTitle.isActive();
+      window.AdaTitle.update(time);
       updateSceneTransition(deltaTime);
       updatePlayer(deltaTime);
       updateWelcomeDoor(deltaTime);
       const follow = reducedMotion ? 1 : 1 - Math.exp(-deltaTime * 10);
-      const cameraLead = activeScene === "campus"
+      const cameraLead = titleActive ? 0 : activeScene === "campus"
         ? TILE * 4
         : activeScene === "welcome"
           ? (player.y > TILE * 20 ? -TILE * 2 : TILE * 5)
@@ -3515,15 +3446,17 @@
       const targetY = clamp(player.y - VIEW_HEIGHT / 2, 0, MAP_HEIGHT * TILE - VIEW_HEIGHT);
       camera.x = Math.round(camera.x + (targetX - camera.x) * follow);
       camera.y = Math.round(camera.y + (targetY - camera.y) * follow);
-      guide.update({
-        scene: activeScene,
-        world: activeWorld,
-        worlds: guideWorlds,
-        links: guideLinks(),
-        player,
-        objectives: guideObjectives(),
-        deltaTime
-      });
+      if (!titleActive) {
+        guide.update({
+          scene: activeScene,
+          world: activeWorld,
+          worlds: guideWorlds,
+          links: guideLinks(),
+          player,
+          objectives: guideObjectives(),
+          deltaTime
+        });
+      }
       draw(time);
     }
 
