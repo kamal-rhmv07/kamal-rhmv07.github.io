@@ -12,23 +12,34 @@
   let selectedQuestion = 0;
   let examInputReadyAt = 0;
   let examError = "";
+  // The first answer of each question is the correct one; the order is shuffled when shown.
   const exams = [
     {
-      question: "Which command stages your changes?",
-      answers: ["git add", "git push", "git clone"],
-      hint: "Hint: add stages files for a commit."
+      question: "What's the first thing you must do at the Welcome Center?",
+      answers: ["Scan your student card", "Buy plov", "Take a nap"],
+      hint: "Hint: the turnstiles won't open without your card. Plov comes later!"
     },
     {
-      question: "Which command saves a snapshot with a message?",
-      answers: ["git commit", "git add", "git status"],
-      hint: "Hint: commit records your staged changes."
+      question: "Where can you get plov in Building B?",
+      answers: ["The canteen on Floor -1", "The MakerSpace", "The roof"],
+      hint: "Hint: follow the delicious smell downstairs. It's the canteen!"
     },
     {
-      question: "Which command uploads your commits to GitHub?",
-      answers: ["git push", "git commit", "git pull"],
-      hint: "Hint: push sends commits to the remote repository."
+      question: "Which CPU would Kamal never put in a gaming PC in 2026?",
+      answers: ["Intel Core i9-14900K 💀", "AMD Ryzen 7 9850X3D", "Both are fine"],
+      hint: "Hint: Kamal's dream build uses the Ryzen 7 9850X3D, so one of these is a bad idea."
     }
   ];
+  let shuffledAnswers = [];
+
+  // Fisher-Yates shuffle of the current question's answers, remembering the correct one.
+  const prepareQuestion = () => {
+    shuffledAnswers = exams[selectedQuestion].answers.map((text, index) => ({ text, correct: index === 0 }));
+    for (let i = shuffledAnswers.length - 1; i > 0; i -= 1) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [shuffledAnswers[i], shuffledAnswers[j]] = [shuffledAnswers[j], shuffledAnswers[i]];
+    }
+  };
 
   const escapeHtml = (text) => String(text).replace(/[&<>"']/g, (character) => ({
     "&": "&amp;",
@@ -303,9 +314,9 @@
       <p>${exam.question}</p>
       ${examError ? `<p class="game-status" role="status">${escapeHtml(examError)}</p>` : ""}
       <div class="exam-options">
-        ${exam.answers.map((answer, index) => `
+        ${shuffledAnswers.map((answer, index) => `
           <button type="button" class="${index === selectedAnswer ? "is-selected" : ""}" data-answer="${index}" aria-pressed="${index === selectedAnswer}">
-            ${index + 1}. ${escapeHtml(answer)}
+            ${index + 1}. ${escapeHtml(answer.text)}
           </button>`).join("")}
       </div>
       <div class="mini-game-buttons"><button type="button" data-action="submit">Choose answer · E</button></div>
@@ -314,7 +325,7 @@
   };
 
   const submitExamAnswer = () => {
-    if (selectedAnswer !== 0) {
+    if (!shuffledAnswers[selectedAnswer].correct) {
       examError = exams[selectedQuestion].hint;
       renderExam();
       return;
@@ -323,6 +334,7 @@
     selectedQuestion += 1;
     if (selectedQuestion < exams.length) {
       selectedAnswer = 0;
+      prepareQuestion();
       renderExam();
       return;
     }
@@ -340,6 +352,7 @@
     selectedQuestion = 0;
     examError = "";
     examInputReadyAt = performance.now() + 300;
+    prepareQuestion();
     renderExam();
     show("exam", onComplete);
     wireButtons((event) => {
