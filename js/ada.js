@@ -3,8 +3,8 @@
   const TILE = 16;
   const VIEW_WIDTH = 320;
   const VIEW_HEIGHT = 192;
-  const MAP_WIDTH = 60;
-  const MAP_HEIGHT = 38;
+  let MAP_WIDTH = 60;
+  let MAP_HEIGHT = 38;
   const PLAYER_SPEED = 68;
   const canvas = document.querySelector("#ada-canvas");
   const context = canvas.getContext("2d");
@@ -14,6 +14,9 @@
   const questGoal = document.querySelector("#quest-goal");
   const roomChecklist = document.querySelector("#room-checklist");
   const actionButton = document.querySelector("#action-button");
+  const gameMessage = document.querySelector("#game-message");
+  const studentCardModal = document.querySelector("#student-card-modal");
+  const studentCardClose = document.querySelector("#student-card-close");
   const pressedKeys = new Set();
   const visitedRooms = new Set(["lobby"]);
   const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -22,7 +25,7 @@
   const tileKey = (x, y) => `${x},${y}`;
 
   // Map construction: the building is one connected floor plan with open doorways.
-  const map = Array.from({ length: MAP_HEIGHT }, () => Array(MAP_WIDTH).fill("floor"));
+  let map = Array.from({ length: MAP_HEIGHT }, () => Array(MAP_WIDTH).fill("floor"));
   for (let x = 0; x < MAP_WIDTH; x += 1) {
     map[0][x] = "wall";
     map[MAP_HEIGHT - 1][x] = "wall";
@@ -67,8 +70,8 @@
     map[y][MAP_WIDTH - 1] = "window";
   }
 
-  const solidTiles = new Set();
-  const decorations = [];
+  let solidTiles = new Set();
+  let decorations = [];
   const addDecoration = (decoration) => {
     decorations.push(decoration);
     if (decoration.blocks !== false) {
@@ -120,7 +123,7 @@
   addDecoration({ type: "teacherDesk", x: 47, y: 27, tileWidth: 3 });
   addDecoration({ type: "plant", x: 56, y: 33 });
 
-  const rooms = [
+  let rooms = [
     { id: "room101", x1: 1, x2: 17, y1: 1, y2: 15 },
     { id: "makerspace", x1: 20, x2: 35, y1: 1, y2: 15 },
     { id: "computerLab", x1: 38, x2: 58, y1: 1, y2: 15 },
@@ -128,16 +131,180 @@
     { id: "instructor", x1: 39, x2: 58, y1: 23, y2: 36 }
   ];
 
-  const doorways = [
+  let doorways = [
     ...topDoors.map((door) => ({ ...door, y: 16 })),
     ...lowerDoors.map((door) => ({ ...door, y: 22 }))
   ];
 
+  const buildingB = {
+    map,
+    decorations,
+    solidTiles,
+    rooms,
+    doorways,
+    width: MAP_WIDTH,
+    height: MAP_HEIGHT
+  };
+  let activeScene = "welcome";
+  let sceneTransition = null;
+  let studentCardShown = false;
+  let gateUnlocked = false;
+  let gateOpenedAt = 0;
+  let currentMessageTimer = 0;
+  const sceneWorlds = {};
+
+  const makeOutdoorWorld = (width, height) =>
+    Array.from({ length: height }, () => Array(width).fill("grass"));
+  const addOutdoorRect = (target, x, y, width, height, tile) => {
+    for (let row = y; row < y + height; row += 1) {
+      for (let column = x; column < x + width; column += 1) {
+        if (target[row] && column >= 0 && column < target[row].length) {
+          target[row][column] = tile;
+        }
+      }
+    }
+  };
+  const addSolidRect = (target, x, y, width, height) => {
+    for (let row = y; row < y + height; row += 1) {
+      for (let column = x; column < x + width; column += 1) {
+        target.add(tileKey(column, row));
+      }
+    }
+  };
+  const welcomeMap = makeOutdoorWorld(40, 40);
+  addOutdoorRect(welcomeMap, 2, 0, 7, 40, "road");
+  addOutdoorRect(welcomeMap, 15, 0, 10, 40, "stone");
+  addOutdoorRect(welcomeMap, 8, 21, 21, 4, "stone");
+  addOutdoorRect(welcomeMap, 27, 4, 12, 16, "buildingFloor");
+  const welcomeSolids = new Set();
+  // The Welcome Center has a left-side doorway and a walkable interior.
+  addSolidRect(welcomeSolids, 28, 4, 11, 1);
+  addSolidRect(welcomeSolids, 28, 19, 11, 1);
+  addSolidRect(welcomeSolids, 38, 4, 1, 16);
+  addSolidRect(welcomeSolids, 28, 4, 1, 7);
+  addSolidRect(welcomeSolids, 28, 15, 1, 5);
+  addSolidRect(welcomeSolids, 30, 12, 4, 1);
+  addSolidRect(welcomeSolids, 14, 8, 12, 1);
+  const welcomeWorld = {
+    map: welcomeMap,
+    width: 40,
+    height: 40,
+    solidTiles: welcomeSolids,
+    buildings: [{ id: "welcome", x: 27, y: 4, width: 12, height: 16, name: "WELCOME CENTER" }],
+    trees: [
+      ...[11, 16, 21, 26, 31, 36].map((y) => ({ x: 10, y })),
+      ...[22, 27, 32, 37].map((y) => ({ x: 27, y }))
+    ],
+    hedges: [
+      ...Array.from({ length: 10 }, (_, index) => ({ x: 13, y: 25 + index })),
+      ...Array.from({ length: 10 }, (_, index) => ({ x: 26, y: 25 + index })),
+      ...Array.from({ length: 6 }, (_, index) => ({ x: 13, y: 1 + index }))
+    ],
+    lamps: [{ x: 12, y: 28 }, { x: 27, y: 28 }, { x: 12, y: 17 }, { x: 27, y: 17 }],
+    benches: [{ x: 10, y: 22 }, { x: 28, y: 22 }],
+    turnstiles: [15, 17, 19, 21, 23],
+    npcs: [{
+      name: "Security guard",
+      role: "security",
+      x: 35 * TILE,
+      y: 13 * TILE,
+      facing: "left",
+      actionUntil: 0,
+      palette: { H: "#17191d", S: "#bd8f70", E: "#111", T: "#172333", P: "#101820", B: "#0b1118" }
+    }]
+  };
+  const campusMap = makeOutdoorWorld(64, 48);
+  addOutdoorRect(campusMap, 28, 0, 6, 48, "stone");
+  addOutdoorRect(campusMap, 0, 22, 64, 5, "stone");
+  addOutdoorRect(campusMap, 22, 8, 6, 4, "stone");
+  addOutdoorRect(campusMap, 5, 11, 5, 14, "stone");
+  addOutdoorRect(campusMap, 31, 7, 5, 17, "stone");
+  addOutdoorRect(campusMap, 34, 22, 13, 5, "stone");
+  addOutdoorRect(campusMap, 42, 14, 5, 13, "stone");
+  addOutdoorRect(campusMap, 19, 28, 4, 10, "stone");
+  addOutdoorRect(campusMap, 8, 38, 22, 4, "stone");
+  addOutdoorRect(campusMap, 33, 28, 4, 14, "stone");
+  addOutdoorRect(campusMap, 35, 38, 23, 4, "stone");
+  const campusSolids = new Set();
+  const campusBuildings = [
+    { id: "a", x: 8, y: 4, width: 14, height: 8, name: "BUILDING A", label: "A" },
+    { id: "c", x: 5, y: 30, width: 14, height: 8, name: "BUILDING C", label: "C" },
+    { id: "b", x: 36, y: 8, width: 16, height: 13, name: "BUILDING B", label: "B", doorStart: 42, doorWidth: 4 },
+    { id: "d", x: 41, y: 30, width: 16, height: 8, name: "BUILDING D", label: "D" }
+  ];
+  for (const building of campusBuildings) {
+    const doorWidth = building.doorWidth || 0;
+    for (let x = building.x; x < building.x + building.width; x += 1) {
+      if (building.id !== "b" || x < building.doorStart || x >= building.doorStart + doorWidth) {
+        campusSolids.add(tileKey(x, building.y + building.height));
+      }
+      campusSolids.add(tileKey(x, building.y));
+    }
+    for (let y = building.y; y < building.y + building.height; y += 1) {
+      campusSolids.add(tileKey(building.x, y));
+      campusSolids.add(tileKey(building.x + building.width - 1, y));
+    }
+  }
+  const campusWorld = {
+    map: campusMap,
+    width: 64,
+    height: 48,
+    solidTiles: campusSolids,
+    buildings: campusBuildings,
+    trees: [
+      { x: 3, y: 4 }, { x: 3, y: 16 }, { x: 3, y: 33 }, { x: 12, y: 16 },
+      { x: 19, y: 17 }, { x: 23, y: 31 }, { x: 34, y: 5 }, { x: 58, y: 5 },
+      { x: 59, y: 24 }, { x: 39, y: 28 }, { x: 59, y: 42 }, { x: 20, y: 43 }
+    ],
+    hedges: [
+      { x: 24, y: 14 }, { x: 25, y: 14 }, { x: 36, y: 17 }, { x: 37, y: 17 },
+      { x: 38, y: 17 }, { x: 19, y: 28 }, { x: 20, y: 28 }, { x: 21, y: 28 }
+    ],
+    lamps: [{ x: 26, y: 20 }, { x: 35, y: 28 }, { x: 27, y: 35 }, { x: 37, y: 23 }],
+    benches: [{ x: 20, y: 23 }, { x: 36, y: 24 }, { x: 26, y: 31 }],
+    npcs: []
+  };
+  for (const tree of welcomeWorld.trees) {
+    addSolidRect(welcomeWorld.solidTiles, tree.x, tree.y, 2, 2);
+  }
+  for (const hedge of welcomeWorld.hedges) {
+    addSolidRect(welcomeWorld.solidTiles, hedge.x, hedge.y, 1, 1);
+  }
+  for (const bench of welcomeWorld.benches) {
+    addSolidRect(welcomeWorld.solidTiles, bench.x, bench.y, 2, 1);
+  }
+  for (const lamp of welcomeWorld.lamps) {
+    addSolidRect(welcomeWorld.solidTiles, lamp.x, lamp.y, 1, 1);
+  }
+  for (const tree of campusWorld.trees) {
+    addSolidRect(campusWorld.solidTiles, tree.x, tree.y, 2, 2);
+  }
+  for (const hedge of campusWorld.hedges) {
+    addSolidRect(campusWorld.solidTiles, hedge.x, hedge.y, 1, 1);
+  }
+  for (const bench of campusWorld.benches) {
+    addSolidRect(campusWorld.solidTiles, bench.x, bench.y, 2, 1);
+  }
+  for (const lamp of campusWorld.lamps) {
+    addSolidRect(campusWorld.solidTiles, lamp.x, lamp.y, 1, 1);
+  }
+  sceneWorlds.welcome = welcomeWorld;
+  sceneWorlds.campus = campusWorld;
+  map = welcomeWorld.map;
+  solidTiles = welcomeWorld.solidTiles;
+  decorations = [];
+  rooms = [];
+  doorways = [];
+  MAP_WIDTH = welcomeWorld.width;
+  MAP_HEIGHT = welcomeWorld.height;
+  buildingB.map[buildingB.height - 1][9] = "floor";
+  buildingB.map[buildingB.height - 1][10] = "floor";
+
   // Player and NPC data are kept separate from map art and collision geometry.
   const player = {
-    x: 7 * TILE + TILE / 2,
-    y: 32 * TILE + TILE / 2,
-    facing: "down",
+    x: 20 * TILE + TILE / 2,
+    y: 35 * TILE + TILE / 2,
+    facing: "up",
     walkTime: 0,
     moving: false,
     actionUntil: 0,
@@ -151,7 +318,7 @@
     }
   };
 
-  const npcs = [
+  const buildingNpcs = [
     {
       name: "Student",
       x: 6 * TILE + 8,
@@ -190,9 +357,16 @@
       palette: { H: "#302720", S: "#d4a47f", E: "#171717", T: "#25354a", P: "#1c2837", B: "#111820", G: "#dce8f1" }
     }
   ];
-  const instructor = npcs.find((npc) => npc.role === "instructor");
+  const instructor = buildingNpcs.find((npc) => npc.role === "instructor");
+  let buildingBVisited = false;
+  const getNpcs = () => activeScene === "buildingB"
+    ? buildingNpcs
+    : activeScene === "welcome"
+      ? welcomeWorld.npcs
+      : campusWorld.npcs;
   let questComplete = false;
 
+  let activeWorld = welcomeWorld;
   const camera = {
     x: clamp(player.x - VIEW_WIDTH / 2, 0, MAP_WIDTH * TILE - VIEW_WIDTH),
     y: clamp(player.y - VIEW_HEIGHT / 2, 0, MAP_HEIGHT * TILE - VIEW_HEIGHT)
@@ -468,6 +642,219 @@
     }
   };
 
+  // Outdoor tiles and landmarks are drawn procedurally at the same 16px scale.
+  const drawOutdoorTiles = () => {
+    const firstX = Math.max(0, Math.floor(camera.x / TILE));
+    const firstY = Math.max(0, Math.floor(camera.y / TILE));
+    const lastX = Math.min(MAP_WIDTH, firstX + Math.ceil(VIEW_WIDTH / TILE) + 2);
+    const lastY = Math.min(MAP_HEIGHT, firstY + Math.ceil(VIEW_HEIGHT / TILE) + 2);
+    for (let tileY = firstY; tileY < lastY; tileY += 1) {
+      for (let tileX = firstX; tileX < lastX; tileX += 1) {
+        const x = tileX * TILE - camera.x;
+        const y = tileY * TILE - camera.y;
+        const type = map[tileY][tileX];
+        if (type === "grass") {
+          context.fillStyle = (tileX + tileY) % 3 === 0 ? "#65955c" : "#6b9b61";
+          context.fillRect(x, y, TILE, TILE);
+          if ((tileX * 3 + tileY) % 5 === 0) {
+            context.fillStyle = "#83ad6e";
+            context.fillRect(x + 3, y + 5, 2, 1);
+            context.fillRect(x + 11, y + 12, 2, 1);
+          }
+        } else if (type === "road") {
+          context.fillStyle = "#777d80";
+          context.fillRect(x, y, TILE, TILE);
+          context.fillStyle = "#686e71";
+          context.fillRect(x, y + 15, TILE, 1);
+          if (tileX === 5 && tileY % 4 < 2) {
+            context.fillStyle = "#e7c84a";
+            context.fillRect(x + 7, y + 3, 2, 8);
+          }
+        } else {
+          const stone = ["#c9c8bd", "#d0cfc4", "#c3c4ba", "#d5d3c8"][(tileX * 5 + tileY * 3) % 4];
+          context.fillStyle = type === "buildingFloor" ? "#b9d0ca" : stone;
+          context.fillRect(x, y, TILE, TILE);
+          context.fillStyle = type === "buildingFloor" ? "#a3bbb5" : "#b7b7ad";
+          context.fillRect(x, y + TILE - 1, TILE, 1);
+          context.fillRect(x + TILE - 1, y, 1, TILE);
+        }
+      }
+    }
+  };
+
+  const drawPineTree = (tree) => {
+    const x = tree.x * TILE - camera.x;
+    const y = tree.y * TILE - camera.y;
+    context.fillStyle = "rgb(24 43 34 / 35%)";
+    context.fillRect(x - 2, y + 11, 21, 7);
+    context.fillStyle = "#644a35";
+    context.fillRect(x + 6, y + 8, 6, 9);
+    context.fillStyle = "#183d32";
+    context.fillRect(x + 2, y + 1, 13, 12);
+    context.fillRect(x, y + 4, 17, 8);
+    context.fillRect(x + 4, y - 1, 9, 5);
+    context.fillStyle = "#245742";
+    context.fillRect(x + 3, y + 2, 10, 7);
+    context.fillRect(x + 1, y + 5, 14, 5);
+    context.fillStyle = "#37704d";
+    context.fillRect(x + 5, y + 2, 4, 3);
+    context.fillRect(x + 2, y + 6, 4, 2);
+  };
+
+  const drawHedge = (hedge) => {
+    const x = hedge.x * TILE - camera.x;
+    const y = hedge.y * TILE - camera.y;
+    context.fillStyle = "rgb(30 55 38 / 30%)";
+    context.fillRect(x + 1, y + 11, 15, 4);
+    context.fillStyle = "#315d3b";
+    context.fillRect(x + 1, y + 5, 14, 8);
+    context.fillStyle = "#4d8050";
+    context.fillRect(x + 2, y + 3, 11, 7);
+    context.fillStyle = "#70a35c";
+    context.fillRect(x + 4, y + 4, 4, 2);
+  };
+
+  const drawLamp = (lamp) => {
+    const x = lamp.x * TILE - camera.x;
+    const y = lamp.y * TILE - camera.y;
+    context.fillStyle = "#4a5050";
+    context.fillRect(x + 7, y + 6, 3, 10);
+    context.fillRect(x + 4, y + 14, 9, 2);
+    context.fillStyle = "#596360";
+    context.fillRect(x + 4, y + 3, 9, 5);
+    context.fillStyle = "#f4e3a0";
+    context.fillRect(x + 6, y + 4, 5, 3);
+  };
+
+  const drawOutdoorBench = (bench) => {
+    const x = bench.x * TILE - camera.x;
+    const y = bench.y * TILE - camera.y;
+    context.fillStyle = "#554632";
+    context.fillRect(x + 2, y + 5, 27, 8);
+    context.fillStyle = "#a47d4f";
+    context.fillRect(x + 1, y + 3, 29, 4);
+    context.fillStyle = "#d0ae7d";
+    context.fillRect(x + 3, y + 4, 25, 1);
+    context.fillStyle = "#3e4543";
+    context.fillRect(x + 5, y + 13, 2, 3);
+    context.fillRect(x + 24, y + 13, 2, 3);
+  };
+
+  const drawBuilding = (building) => {
+    const x = building.x * TILE - camera.x;
+    const y = building.y * TILE - camera.y;
+    const width = building.width * TILE;
+    const height = building.height * TILE;
+    const isWelcome = building.id === "welcome";
+    const isMainBuilding = building.id === "b";
+    context.fillStyle = "rgb(26 39 36 / 28%)";
+    context.fillRect(x - 2, y + height - 2, width + 5, 7);
+    context.fillStyle = isWelcome ? "#2e5656" : isMainBuilding ? "#5d6770" : "#707c81";
+    context.fillRect(x, y, width, height);
+    context.fillStyle = isWelcome ? "#79aaa4" : isMainBuilding ? "#d7dadd" : "#d0d5d5";
+    context.fillRect(x + 3, y + 3, width - 6, height - 7);
+    context.fillStyle = isWelcome ? "#9ccbc4" : "#a8cbd0";
+    for (let windowX = x + 7; windowX < x + width - 10; windowX += 25) {
+      context.fillRect(windowX, y + 10, 17, Math.min(37, height - 20));
+      context.fillStyle = "#d4ece8";
+      context.fillRect(windowX + 2, y + 12, 4, Math.min(23, height - 24));
+      context.fillStyle = isWelcome ? "#9ccbc4" : "#a8cbd0";
+      context.fillRect(windowX + 8, y + 10, 1, Math.min(37, height - 20));
+    }
+    if (isWelcome) {
+      context.fillStyle = "#167c7d";
+      context.fillRect(x + 5, y + 4, 5, height - 8);
+      context.fillStyle = "#173c3d";
+      context.fillRect(x, y + 8 * TILE, 3, 4 * TILE);
+      context.fillStyle = "#53aaa6";
+      context.fillRect(x + 1, y + 8 * TILE, 1, 4 * TILE);
+      context.fillStyle = "#123c3b";
+      context.fillRect(x + 4, y + 9 * TILE, 7, 3 * TILE);
+      context.fillStyle = "#d8f1e8";
+      context.font = "bold 5px monospace";
+      context.textAlign = "center";
+      context.textBaseline = "middle";
+      context.fillText("WELCOME CENTER", x + width / 2, y + 2, width - 8);
+      context.fillStyle = "#265351";
+      context.fillRect(x + 3 * TILE, y + 8 * TILE, 4 * TILE, TILE);
+      context.fillStyle = "#9caeb0";
+      context.fillRect(x + 3 * TILE + 2, y + 8 * TILE + 2, 4 * TILE - 4, 4);
+      context.fillStyle = "#47696a";
+      context.fillRect(x + 3 * TILE + 3, y + 8 * TILE + 7, 4 * TILE - 6, 8);
+      context.fillStyle = "#79e0d1";
+      context.fillRect(x + 3 * TILE + 4, y + 8 * TILE + 3, 3, 2);
+    } else {
+      const doorX = isMainBuilding ? x + 6 * TILE : x + width / 2 - 9;
+      const doorY = y + height - 15;
+      context.fillStyle = "#3b4b55";
+      context.fillRect(doorX, doorY, 18, 15);
+      context.fillStyle = "#b4d7db";
+      context.fillRect(doorX + 2, doorY + 2, 6, 8);
+      context.fillStyle = "#394a52";
+      context.fillRect(x + 5, y + 3, width - 10, 9);
+      context.fillStyle = "#fff";
+      context.font = "bold 7px monospace";
+      context.textAlign = "center";
+      context.textBaseline = "middle";
+      context.fillText(building.name, x + width / 2, y + 7, width - 12);
+      context.font = "bold 22px monospace";
+      context.fillText(building.label, x + width / 2, y + height / 2 + 3);
+      if (isMainBuilding) {
+        context.fillStyle = "#394a52";
+        context.fillRect(x + 7 * TILE, y + height - 33, 8 * TILE, 12);
+        context.fillStyle = "#fff";
+        context.font = "bold 5px monospace";
+        context.fillText("BUILDING B", x + 11 * TILE, y + height - 27, 8 * TILE - 4);
+        context.font = "bold 10px monospace";
+        context.fillText("B", x + 11 * TILE, y + height - 17);
+        context.fillStyle = "#e0e5e6";
+        context.fillRect(x + 5, y + height - 2, width - 10, 2);
+      }
+    }
+  };
+
+  const drawTurnstiles = (now) => {
+    const opening = gateUnlocked ? Math.min(1, (now - gateOpenedAt) / 550) : 0;
+    const eased = 1 - Math.pow(1 - opening, 3);
+    for (const tileX of welcomeWorld.turnstiles) {
+      const x = tileX * TILE - camera.x;
+      const y = 8 * TILE - camera.y;
+      context.fillStyle = "#4e595e";
+      context.fillRect(x + 2, y + 1, 12, 13);
+      context.fillStyle = gateUnlocked ? "#57d99b" : "#b64c4c";
+      context.fillRect(x + 5, y + 2, 6, 2);
+      context.fillStyle = "#c8d1d2";
+      context.fillRect(x + 4, y + 5, 8, 6);
+      context.fillStyle = "#788588";
+      context.fillRect(x + 3, y + 11, 10, 2);
+      context.save();
+      context.translate(x + 8, y + 7);
+      context.rotate((1 - eased) * Math.PI / 2);
+      context.fillStyle = "#e5e9e6";
+      context.fillRect(-1, -8, 2, 8);
+      context.restore();
+    }
+    context.fillStyle = "#737e7f";
+    for (const x of [14, 16, 18, 20, 22, 24]) {
+      context.fillRect(x * TILE - camera.x + 7, 8 * TILE - camera.y + 1, 2, 14);
+      context.fillStyle = "#c3c9c8";
+      context.fillRect(x * TILE - camera.x + 6, 8 * TILE - camera.y + 1, 4, 2);
+      context.fillStyle = "#737e7f";
+    }
+  };
+
+  const drawOutdoorScene = (now) => {
+    drawOutdoorTiles();
+    activeWorld.buildings.forEach(drawBuilding);
+    activeWorld.trees.forEach(drawPineTree);
+    activeWorld.hedges.forEach(drawHedge);
+    activeWorld.lamps.forEach(drawLamp);
+    activeWorld.benches.forEach(drawOutdoorBench);
+    if (activeScene === "welcome") {
+      drawTurnstiles(now);
+    }
+  };
+
   const pixelSprites = {
     down: [
       ["..HHHH..", ".HHHHHH.", ".HSSSSE.", ".HSSSSE.", "..SSSS..", ".TTTTTT.", "TTTTTTTT", ".TTTTTT.", "..TTTT..", ".PP..PP.", ".PP..PP.", ".BB..BB."],
@@ -543,17 +930,27 @@
   };
 
   const drawCharacters = (now) => {
-    [...npcs, player]
+    [...getNpcs(), player]
       .sort((first, second) => first.y - second.y)
       .forEach((character) => drawCharacter(character, now));
   };
 
   const draw = (now) => {
     context.clearRect(0, 0, VIEW_WIDTH, VIEW_HEIGHT);
-    drawMap();
-    doorways.forEach(drawDoorway);
-    drawDecorations();
+    if (activeScene === "buildingB") {
+      drawMap();
+      doorways.forEach(drawDoorway);
+      drawDecorations();
+    } else {
+      drawOutdoorScene(now);
+    }
     drawCharacters(now);
+    if (sceneTransition) {
+      const progress = sceneTransition.elapsed / sceneTransition.duration;
+      const alpha = progress < 0.5 ? progress * 2 : (1 - progress) * 2;
+      context.fillStyle = `rgb(0 0 0 / ${Math.max(0, Math.min(1, alpha))})`;
+      context.fillRect(0, 0, VIEW_WIDTH, VIEW_HEIGHT);
+    }
   };
 
   const collides = (x, y) => {
@@ -571,11 +968,149 @@
     return samples.some(([sampleX, sampleY]) => {
       const tileX = Math.floor(sampleX / TILE);
       const tileY = Math.floor(sampleY / TILE);
-      return map[tileY]?.[tileX] !== "floor" || solidTiles.has(tileKey(tileX, tileY));
+      const tile = map[tileY]?.[tileX];
+      if (activeScene === "buildingB") {
+        return tile !== "floor" || solidTiles.has(tileKey(tileX, tileY));
+      }
+      if (activeScene === "welcome" && !gateUnlocked && tileX >= 14 && tileX <= 25 && tileY === 8) {
+        return true;
+      }
+      return tile === undefined || solidTiles.has(tileKey(tileX, tileY));
     });
   };
 
+  const showMessage = (message, duration = 2600) => {
+    gameMessage.textContent = message;
+    gameMessage.hidden = false;
+    window.clearTimeout(currentMessageTimer);
+    currentMessageTimer = window.setTimeout(() => {
+      gameMessage.hidden = true;
+    }, duration);
+  };
+
+  const playScanBeep = () => {
+    const AudioContextConstructor = window.AudioContext || window.webkitAudioContext;
+    if (!AudioContextConstructor) {
+      return;
+    }
+    const audio = new AudioContextConstructor();
+    const oscillator = audio.createOscillator();
+    const gain = audio.createGain();
+    oscillator.type = "sine";
+    oscillator.frequency.setValueAtTime(880, audio.currentTime);
+    oscillator.frequency.exponentialRampToValueAtTime(1320, audio.currentTime + 0.09);
+    gain.gain.setValueAtTime(0.11, audio.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, audio.currentTime + 0.14);
+    oscillator.connect(gain);
+    gain.connect(audio.destination);
+    oscillator.start();
+    oscillator.stop(audio.currentTime + 0.15);
+    oscillator.addEventListener("ended", () => audio.close(), { once: true });
+  };
+
+  const showStudentCard = () => {
+    studentCardShown = true;
+    studentCardModal.hidden = false;
+    studentCardClose.focus();
+  };
+
+  const hideStudentCard = () => {
+    studentCardShown = false;
+    studentCardModal.hidden = true;
+    canvas.focus();
+  };
+
+  const activateWorld = (sceneName, x, y, facing) => {
+    activeScene = sceneName;
+    if (sceneName === "buildingB") {
+      buildingBVisited = true;
+      activeWorld = buildingB;
+      map = buildingB.map;
+      solidTiles = buildingB.solidTiles;
+      decorations = buildingB.decorations;
+      rooms = buildingB.rooms;
+      doorways = buildingB.doorways;
+      MAP_WIDTH = buildingB.width;
+      MAP_HEIGHT = buildingB.height;
+      questGoal.textContent = questComplete ? "Found Mr. Shahaliyev" : "Find Mr. Shahaliyev";
+    } else {
+      activeWorld = sceneWorlds[sceneName];
+      map = activeWorld.map;
+      solidTiles = activeWorld.solidTiles;
+      decorations = [];
+      rooms = [];
+      doorways = [];
+      MAP_WIDTH = activeWorld.width;
+      MAP_HEIGHT = activeWorld.height;
+      questGoal.textContent = questComplete
+        ? "Found Mr. Shahaliyev"
+        : buildingBVisited
+          ? "Find Mr. Shahaliyev"
+          : gateUnlocked
+            ? "Find Building B"
+            : "Scan your student card";
+    }
+    player.x = x;
+    player.y = y;
+    player.facing = facing;
+    player.moving = false;
+    player.walkTime = 0;
+    pressedKeys.clear();
+    camera.x = clamp(player.x - VIEW_WIDTH / 2, 0, MAP_WIDTH * TILE - VIEW_WIDTH);
+    camera.y = clamp(player.y - VIEW_HEIGHT / 2, 0, MAP_HEIGHT * TILE - VIEW_HEIGHT);
+  };
+
+  const beginTransition = (sceneName, x, y, facing) => {
+    if (sceneTransition) {
+      return;
+    }
+    pressedKeys.clear();
+    sceneTransition = {
+      elapsed: 0,
+      duration: reducedMotion ? 0.24 : 0.55,
+      switched: false,
+      switchScene: () => activateWorld(sceneName, x, y, facing)
+    };
+  };
+
+  const updateSceneTransition = (deltaTime) => {
+    if (!sceneTransition) {
+      return;
+    }
+    sceneTransition.elapsed += deltaTime;
+    if (!sceneTransition.switched && sceneTransition.elapsed >= sceneTransition.duration / 2) {
+      sceneTransition.switched = true;
+      sceneTransition.switchScene();
+    }
+    if (sceneTransition.elapsed >= sceneTransition.duration) {
+      sceneTransition = null;
+    }
+  };
+
+  const updateSceneDoors = () => {
+    if (activeScene === "welcome") {
+      if (player.y < 2 * TILE && gateUnlocked) {
+        beginTransition("campus", 31 * TILE + 8, 2 * TILE + 8, "down");
+      } else if (player.x >= 28 * TILE && player.x <= 30 * TILE && player.y >= 11 * TILE && player.y <= 15 * TILE) {
+        beginTransition("welcome", 31 * TILE + 8, 13 * TILE + 8, "right");
+      } else if (player.x < 28 * TILE && player.y >= 11 * TILE && player.y <= 15 * TILE && player.x > 25 * TILE) {
+        beginTransition("welcome", 24 * TILE + 8, 13 * TILE + 8, "left");
+      }
+    } else if (activeScene === "campus") {
+      if (player.y < 22 * TILE && player.x >= 41 * TILE && player.x <= 47 * TILE) {
+        beginTransition("buildingB", 10 * TILE + 8, 35 * TILE + 8, "up");
+      } else if (player.y < 2 * TILE) {
+        beginTransition("welcome", 20 * TILE + 8, 2 * TILE + 8, "down");
+      }
+    } else if (activeScene === "buildingB" && player.y > (MAP_HEIGHT - 1.5) * TILE && player.x >= 8 * TILE && player.x <= 12 * TILE) {
+      beginTransition("campus", 44 * TILE + 8, 23 * TILE + 8, "down");
+    }
+  };
+
   const updateRoomChecklist = () => {
+    if (activeScene !== "buildingB") {
+      return;
+    }
     const tileX = Math.floor(player.x / TILE);
     const tileY = Math.floor(player.y / TILE);
     rooms.forEach((room) => {
@@ -598,7 +1133,7 @@
   };
 
   const updateNPCs = () => {
-    npcs.forEach((npc) => {
+    getNpcs().forEach((npc) => {
       const deltaX = player.x - npc.x;
       const deltaY = player.y - npc.y;
       if (Math.hypot(deltaX, deltaY) > TILE * 5) {
@@ -613,6 +1148,10 @@
   };
 
   const updatePlayer = (deltaTime) => {
+    if (studentCardShown || sceneTransition) {
+      player.moving = false;
+      return;
+    }
     const left = pressedKeys.has("left") ? 1 : 0;
     const right = pressedKeys.has("right") ? 1 : 0;
     const up = pressedKeys.has("up") ? 1 : 0;
@@ -639,11 +1178,16 @@
       }
       if (!collides(player.x, nextY)) {
         player.y = nextY;
+      } else if (activeScene === "welcome" && !gateUnlocked && moveY < 0 &&
+        player.y > 8 * TILE && player.y < 11 * TILE &&
+        player.x >= 14 * TILE && player.x <= 26 * TILE) {
+        showMessage("Scan your student card first.", 1800);
       }
     }
 
     updateRoomChecklist();
     updateNPCs();
+    updateSceneDoors();
   };
 
   // Movement bindings are shared by keyboard and the touch D-pad.
@@ -663,12 +1207,14 @@
     if (direction) {
       event.preventDefault();
       pressedKeys.add(direction);
-    } else if (["Space", "Enter", "KeyJ"].includes(event.code)) {
+    } else if (["Space", "Enter", "KeyJ", "KeyE"].includes(event.code)) {
       if (event.target instanceof HTMLButtonElement) {
         return;
       }
       event.preventDefault();
       triggerAction();
+    } else if (event.code === "Escape" && studentCardShown) {
+      hideStudentCard();
     }
   });
 
@@ -700,16 +1246,41 @@
   });
 
   const triggerAction = () => {
-    const nearest = npcs
+    if (studentCardShown || sceneTransition) {
+      return;
+    }
+
+    if (activeScene === "welcome" && Math.hypot(player.x - 20 * TILE, player.y - 8 * TILE) < TILE * 4.5) {
+      if (!gateUnlocked) {
+        gateUnlocked = true;
+        gateOpenedAt = performance.now();
+        for (let x = 14; x <= 25; x += 1) {
+          welcomeWorld.solidTiles.delete(tileKey(x, 8));
+        }
+        questGoal.textContent = "Find Building B";
+        questGoal.classList.remove("is-complete");
+        playScanBeep();
+        showStudentCard();
+      } else {
+        showMessage("Your student card is already accepted. Go on through!");
+      }
+      return;
+    }
+
+    const nearest = getNpcs()
       .map((npc) => ({ npc, distance: Math.hypot(player.x - npc.x, player.y - npc.y) }))
       .filter(({ distance }) => distance < TILE * 3)
       .sort((first, second) => first.distance - second.distance)[0];
     if (nearest) {
       nearest.npc.actionUntil = performance.now() + 700;
+      if (nearest.npc.role === "security") {
+        showMessage("Good morning! Don't forget to scan your student card at the turnstiles. Building B? Go straight through the campus, you can't miss it.", 6500);
+      }
     }
   };
 
   actionButton.addEventListener("click", triggerAction);
+  studentCardClose.addEventListener("click", hideStudentCard);
 
   skipButton.addEventListener("click", () => {
     const showInfo = skipButton.getAttribute("aria-expanded") !== "true";
@@ -731,9 +1302,15 @@
     previousTime = time;
 
     if (!gameSection.hidden) {
+      updateSceneTransition(deltaTime);
       updatePlayer(deltaTime);
       const follow = reducedMotion ? 1 : 1 - Math.exp(-deltaTime * 10);
-      const targetX = clamp(player.x - VIEW_WIDTH / 2, 0, MAP_WIDTH * TILE - VIEW_WIDTH);
+      const cameraLead = activeScene === "campus"
+        ? TILE * 4
+        : activeScene === "welcome" && player.y > TILE * 20
+          ? -TILE * 5
+          : 0;
+      const targetX = clamp(player.x - VIEW_WIDTH / 2 + cameraLead, 0, MAP_WIDTH * TILE - VIEW_WIDTH);
       const targetY = clamp(player.y - VIEW_HEIGHT / 2, 0, MAP_HEIGHT * TILE - VIEW_HEIGHT);
       camera.x += (targetX - camera.x) * follow;
       camera.y += (targetY - camera.y) * follow;
