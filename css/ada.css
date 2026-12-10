@@ -68,6 +68,46 @@
   color: var(--accent);
 }
 
+.badge-slots {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.3rem;
+  margin: 0 0 0.55rem;
+}
+
+.badge-slots[hidden] {
+  display: none;
+}
+
+.badge-slot {
+  min-width: 0;
+  padding: 0.35rem 0.25rem;
+  border: 1px solid #444a52;
+  color: #777e88;
+  font-size: 8px;
+  line-height: 1.8;
+  text-align: center;
+  filter: grayscale(1);
+}
+
+.badge-slot span {
+  display: block;
+  overflow-wrap: anywhere;
+}
+
+.badge-slot.is-earned {
+  border-color: #efc95d;
+  color: #fff;
+  filter: none;
+  animation: badge-shine 1.2s ease-out;
+}
+
+@keyframes badge-shine {
+  0% { box-shadow: 0 0 0 rgb(255 255 255 / 0%); }
+  45% { box-shadow: 0 0 1rem rgb(255 230 130 / 75%); }
+  100% { box-shadow: 0 0 0 rgb(255 255 255 / 0%); }
+}
+
 .quest-panel h2 {
   margin: 0 0 0.25rem;
   color: var(--muted);
@@ -471,6 +511,272 @@
   display: none;
 }
 
+.mini-game-modal {
+  position: absolute;
+  z-index: 6;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 0.6rem;
+  background: rgb(2 5 8 / 78%);
+  font-family: "Press Start 2P", monospace;
+}
+
+.mini-game-modal[hidden] {
+  display: none;
+}
+
+.mini-game-content {
+  position: relative;
+  width: min(100%, 430px);
+  max-height: 100%;
+  overflow: auto;
+  padding: clamp(0.7rem, 3vw, 1rem);
+  border: 2px solid #dce8f1;
+  color: #fff;
+  background: #10191e;
+  box-shadow: 0 0.5rem 2rem rgb(0 0 0 / 65%);
+  font-size: 8px;
+  line-height: 2;
+  scrollbar-color: #657883 #10191e;
+}
+
+.mini-game-content h2 {
+  margin: 0 0 0.5rem;
+  color: #7ee0cf;
+  font: inherit;
+  font-size: 12px;
+  line-height: 1.8;
+}
+
+.mini-game-content p {
+  margin: 0.4rem 0;
+}
+
+.mini-game-content button,
+.mini-game-content a {
+  min-height: 2rem;
+  padding: 0.45rem 0.6rem;
+  border: 1px solid #758994;
+  color: #fff;
+  background: #1b2b32;
+  font: inherit;
+  font-size: 8px;
+  line-height: 1.7;
+  text-align: center;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.mini-game-content button:hover,
+.mini-game-content button:focus-visible,
+.mini-game-content a:hover,
+.mini-game-content a:focus-visible {
+  border-color: #7ee0cf;
+  color: #7ee0cf;
+  outline: none;
+}
+
+.mini-game-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  margin-top: 0.6rem;
+}
+
+.mini-game-buttons button {
+  flex: 1 1 auto;
+}
+
+.breadboard {
+  display: grid;
+  grid-template-columns: repeat(8, 1fr);
+  gap: 0.25rem;
+  margin: 0.6rem 0;
+  padding: 0.45rem;
+  border: 1px solid #718289;
+  background: #d3d9d4;
+}
+
+.breadboard span {
+  aspect-ratio: 1;
+  border: 1px solid #aeb8b3;
+  border-radius: 50%;
+  background: #56636a;
+}
+
+.breadboard .wire {
+  border-radius: 2px;
+  background: #bd4d3e;
+}
+
+.game-status {
+  min-height: 2.4em;
+  color: #e8cc6f;
+}
+
+.switch-row,
+.slider-row {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0.4rem 0;
+}
+
+.switch-row button {
+  min-width: 4.5rem;
+}
+
+.led {
+  display: inline-block;
+  width: 0.9rem;
+  height: 0.9rem;
+  margin-left: 0.4rem;
+  border: 2px solid #6f7473;
+  border-radius: 50%;
+  vertical-align: middle;
+  background: #383d3b;
+}
+
+.led.is-on {
+  border-color: #c9ef9c;
+  background: #87dc58;
+  box-shadow: 0 0 0.7rem #87dc58;
+}
+
+.robot-track {
+  position: relative;
+  width: min(100%, 270px);
+  aspect-ratio: 5 / 3;
+  margin: 0.5rem auto;
+  border: 8px solid #edf1ed;
+  border-radius: 48% / 42%;
+  background: #263237;
+}
+
+.robot-track::before {
+  position: absolute;
+  inset: 16% 12%;
+  border: 5px solid #f4f3e8;
+  border-right-color: transparent;
+  border-radius: 50%;
+  content: "";
+}
+
+.robot-sprite {
+  position: absolute;
+  z-index: 1;
+  top: 50%;
+  left: 15%;
+  width: 1.3rem;
+  height: 1.1rem;
+  border: 2px solid #394349;
+  background: #e2b83b;
+  box-shadow: inset 0.35rem 0 #e7e9e5, 0.3rem 0.3rem #202629;
+  transition: left 1.4s ease, top 1.4s ease, transform 1.4s ease;
+}
+
+.robot-sprite.is-lap {
+  animation: robot-lap 1.4s ease-in-out both;
+}
+
+@keyframes robot-lap {
+  0% { top: 50%; left: 15%; transform: rotate(0deg); }
+  25% { top: 18%; left: 42%; transform: rotate(90deg); }
+  50% { top: 24%; left: 76%; transform: rotate(180deg); }
+  75% { top: 70%; left: 57%; transform: rotate(270deg); }
+  100% { top: 50%; left: 15%; transform: rotate(360deg); }
+}
+
+.slider-row label {
+  flex: 0 0 7rem;
+}
+
+.slider-row input {
+  min-width: 0;
+  flex: 1;
+  accent-color: #7ee0cf;
+}
+
+.slider-value {
+  min-width: 2rem;
+  text-align: right;
+}
+
+.ai-board {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  width: min(100%, 180px);
+  margin: 0.5rem auto;
+  border: 2px solid #d4dfd9;
+}
+
+.ai-cell {
+  display: grid;
+  aspect-ratio: 1;
+  place-items: center;
+  border: 1px solid #68797c;
+  background: #263a3f;
+  font: 12px/1 "Press Start 2P", monospace;
+}
+
+.ai-cell.is-path {
+  background: #3e6b69;
+}
+
+.ai-program {
+  min-height: 2.5rem;
+  padding: 0.35rem;
+  border: 1px dashed #7b8d92;
+  color: #d9e7dc;
+  overflow-wrap: anywhere;
+}
+
+.exam-options {
+  display: grid;
+  gap: 0.35rem;
+  margin-top: 0.65rem;
+}
+
+.exam-options button.is-selected {
+  border-color: #e8cc6f;
+  color: #e8cc6f;
+}
+
+.ending-screen {
+  position: relative;
+  overflow: hidden;
+  text-align: center;
+}
+
+.ending-screen h2 {
+  color: #f0d66b;
+  font-size: clamp(12px, 3vw, 18px);
+}
+
+.ending-badges {
+  display: flex;
+  justify-content: center;
+  gap: 0.65rem;
+  margin: 0.7rem 0;
+  font-size: 16px;
+}
+
+.confetti {
+  position: absolute;
+  top: -1rem;
+  left: var(--confetti-x);
+  width: 0.35rem;
+  height: 0.55rem;
+  background: var(--confetti-color);
+  animation: confetti-fall 2.5s linear infinite;
+  animation-delay: var(--confetti-delay);
+}
+
+@keyframes confetti-fall {
+  to { transform: translateY(320px) rotate(540deg); }
+}
+
 .dialogue-name,
 .dialogue-text,
 .dialogue-prompt {
@@ -744,6 +1050,12 @@
 
   .student-card-modal,
   .student-card-modal.is-leaving {
+    animation-duration: 1ms;
+  }
+
+  .badge-slot.is-earned,
+  .robot-sprite.is-lap,
+  .confetti {
     animation-duration: 1ms;
   }
 }

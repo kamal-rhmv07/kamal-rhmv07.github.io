@@ -3,8 +3,8 @@
   const TILE = 16;
   const VIEW_WIDTH = 480;
   const VIEW_HEIGHT = 288;
-  let MAP_WIDTH = 60;
-  let MAP_HEIGHT = 38;
+  let MAP_WIDTH = 40;
+  let MAP_HEIGHT = 28;
   const PLAYER_SPEED = 68 * 1.8;
   const RUN_MULTIPLIER = 1.5;
   const canvas = document.querySelector("#ada-canvas");
@@ -15,6 +15,7 @@
   const questGoal = document.querySelector("#quest-goal");
   const roomChecklist = document.querySelector("#room-checklist");
   const roomVisitPanel = document.querySelector("#room-visit-panel");
+  const badgeSlots = document.querySelector("#badge-slots");
   const floorIndicator = document.querySelector("#floor-indicator");
   const actionButton = document.querySelector("#action-button");
   const runButton = document.querySelector("#run-button");
@@ -31,6 +32,9 @@
   let dialogueTimer = 0;
   let dialogueAudio = null;
   let welcomeDoorOpen = 0;
+  let teacherQuestStarted = false;
+  let questStartedAt = 0;
+  const earnedBadges = new Set();
   const visitedRooms = new Set(["lobby"]);
   const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
@@ -49,29 +53,23 @@
   }
 
   const topDoors = [
-    { start: 8, label: "101", signY: 15 },
-    { start: 45, label: "COMPUTER LAB", signY: 15 }
+    { start: 8, label: "ROOM 101", signY: 10, y: 12 },
+    { start: 29, label: "COMPUTER LAB", signY: 10, y: 12 }
   ];
-  const lowerDoors = [
-    { start: 9, label: "LOBBY", signY: 21 },
-    { start: 47, label: "HALLWAY", signY: 21 }
-  ];
+  const lowerDoors = [{ start: 19, label: "LOBBY", signY: 24, y: 27 }];
 
   for (let x = 1; x < MAP_WIDTH - 1; x += 1) {
-    map[16][x] = topDoors.some(({ start }) => x === start || x === start + 1) ? "floor" : "wall";
-    map[22][x] = lowerDoors.some(({ start }) => x === start || x === start + 1) ? "floor" : "wall";
+    map[12][x] = topDoors.some(({ start }) => x === start || x === start + 1) ? "floor" : "wall";
+    map[27][x] = lowerDoors.some(({ start }) => x === start || x === start + 1) ? "floor" : "wall";
   }
 
-  for (let y = 1; y <= 16; y += 1) {
-    map[y][18] = "wall";
-    map[y][19] = "wall";
-    map[y][36] = "wall";
-    map[y][37] = "wall";
+  for (let y = 1; y < 12; y += 1) {
+    map[y][20] = "wall";
   }
-  for (const x of [6, 7, 8, 46, 47, 48]) {
+  for (const x of [5, 6, 7, 30, 31, 32]) {
     map[0][x] = "window";
   }
-  for (const y of [6, 7, 27, 28]) {
+  for (const y of [4, 5, 9, 10, 17, 18, 22, 23]) {
     map[y][0] = "window";
     map[y][MAP_WIDTH - 1] = "window";
   }
@@ -90,46 +88,48 @@
       }
     }
   };
-  const upperStair = { x: 10, y: 29, tileWidth: 2, tileHeight: 3 };
-  const lowerStair = { x: 46, y: 29, tileWidth: 2, tileHeight: 3 };
+  const upperStair = { x: 7, y: 19, tileWidth: 2, tileHeight: 3 };
+  const lowerStair = { x: 14, y: 19, tileWidth: 2, tileHeight: 3 };
 
-  // Room furnishings and landmarks.
-  addDecoration({ type: "whiteboard", x: 5, y: 1, width: 76, text: "CLASSROOM" });
-  addDecoration({ type: "desk", x: 3, y: 4, tileWidth: 2 });
-  addDecoration({ type: "desk", x: 8, y: 4, tileWidth: 2 });
-  addDecoration({ type: "desk", x: 13, y: 4, tileWidth: 2 });
-  addDecoration({ type: "desk", x: 3, y: 9, tileWidth: 2 });
-  addDecoration({ type: "desk", x: 8, y: 9, tileWidth: 2 });
-  addDecoration({ type: "desk", x: 13, y: 9, tileWidth: 2 });
+  addDecoration({ type: "whiteboard", x: 4, y: 1, width: 112, text: "ROOM 101" });
+  for (const x of [3, 9, 15]) {
+    addDecoration({ type: "desk", x, y: 4, tileWidth: 2 });
+    addDecoration({ type: "desk", x, y: 8, tileWidth: 2 });
+  }
   addDecoration({ type: "plant", x: 2, y: 2 });
-  addDecoration({ type: "plant", x: 16, y: 13 });
+  addDecoration({ type: "plant", x: 17, y: 10 });
 
-  addDecoration({ type: "whiteboard", x: 40, y: 1, width: 96, text: "COMPUTER LAB" });
-  for (const y of [4, 9]) {
-    for (const x of [39, 44, 49, 54]) {
+  addDecoration({ type: "whiteboard", x: 23, y: 1, width: 112, text: "COMPUTER LAB" });
+  for (const y of [4, 8]) {
+    for (const x of [22, 28, 34]) {
       addDecoration({ type: "computer", x, y, tileWidth: 2 });
     }
   }
-  addDecoration({ type: "plant", x: 56, y: 13 });
+  addDecoration({ type: "plant", x: 36, y: 10 });
 
-  addDecoration({ type: "welcome", x: 2, y: 26, blocks: false });
-  addDecoration({ type: "reception", x: 3, y: 27, tileWidth: 4 });
-  addDecoration({ type: "mat", x: 8, y: 34, tileWidth: 3, blocks: false });
-  addDecoration({ type: "plant", x: 2, y: 33 });
+  addDecoration({ type: "welcome", x: 13, y: 14, blocks: false });
+  addDecoration({ type: "reception", x: 16, y: 16, tileWidth: 8 });
+  addDecoration({ type: "mat", x: 18, y: 24, tileWidth: 4, blocks: false });
+  addDecoration({ type: "plant", x: 4, y: 15 });
+  addDecoration({ type: "welcomeInteriorSofa", x: 2, y: 15, tileWidth: 2, tileHeight: 2 });
+  addDecoration({ type: "plant", x: 4, y: 22 });
+  addDecoration({ type: "welcomeInteriorSofa", x: 2, y: 22, tileWidth: 2, tileHeight: 2 });
+  addDecoration({ type: "plant", x: 33, y: 15 });
+  addDecoration({ type: "welcomeInteriorSofa", x: 35, y: 15, tileWidth: 2, tileHeight: 2 });
+  addDecoration({ type: "plant", x: 33, y: 22 });
+  addDecoration({ type: "welcomeInteriorSofa", x: 35, y: 22, tileWidth: 2, tileHeight: 2 });
   addDecoration({ ...upperStair, type: "stairs", sign: "↑ Floor 2", blocks: false });
   addDecoration({ ...lowerStair, type: "stairs", sign: "↓ Canteen", blocks: false });
-  addDecoration({ type: "bench", x: 21, y: 19, tileWidth: 2 });
-  addDecoration({ type: "bench", x: 34, y: 19, tileWidth: 2 });
 
   let rooms = [
-    { id: "room101", x1: 1, x2: 17, y1: 1, y2: 15 },
-    { id: "computerLab", x1: 38, x2: 58, y1: 1, y2: 15 },
-    { id: "lobby", x1: 1, x2: 18, y1: 23, y2: 36 }
+    { id: "room101", x1: 1, x2: 19, y1: 1, y2: 11 },
+    { id: "computerLab", x1: 21, x2: 38, y1: 1, y2: 11 },
+    { id: "lobby", x1: 1, x2: 38, y1: 13, y2: 26 }
   ];
 
   let doorways = [
-    ...topDoors.map((door) => ({ ...door, y: 16 })),
-    ...lowerDoors.map((door) => ({ ...door, y: 22 }))
+    ...topDoors,
+    ...lowerDoors
   ];
 
   const buildingB = {
@@ -206,8 +206,8 @@
     }
   }
   addFloorDecoration(floor2, { type: "whiteboard", x: 2, y: 1, width: 160, text: "B011 MAKERSPACE" });
-  addFloorDecoration(floor2, { type: "workbench", x: 4, y: 4, tileWidth: 3 });
-  addFloorDecoration(floor2, { type: "workbench", x: 12, y: 4, tileWidth: 3 });
+  addFloorDecoration(floor2, { type: "workbench", x: 4, y: 4, tileWidth: 3, activity: "logic" });
+  addFloorDecoration(floor2, { type: "robotTable", x: 14, y: 4, tileWidth: 3, activity: "robotics" });
   addFloorDecoration(floor2, { type: "workbench", x: 4, y: 10, tileWidth: 3 });
   addFloorDecoration(floor2, { type: "workbench", x: 12, y: 10, tileWidth: 3 });
   addFloorDecoration(floor2, { type: "plant", x: 26, y: 2 });
@@ -243,22 +243,27 @@
   addFloorDecoration(canteen, { type: "canteenAccentWall", x: 1, y: 1, tileWidth: 25, tileHeight: 2, blocks: false });
   addFloorDecoration(canteen, { type: "canteenPortraits", x: 29, y: 1, tileWidth: 20, blocks: false });
   addFloorDecoration(canteen, { ...lowerStair, type: "canteenStairs", sign: "↑ Floor 1", blocks: false });
-  addFloorDecoration(canteen, { type: "canteenPillar", x: 19, y: 5 });
-  addFloorDecoration(canteen, { type: "canteenPillar", x: 19, y: 14 });
-  addFloorDecoration(canteen, { type: "canteenPillar", x: 19, y: 24 });
-  addFloorDecoration(canteen, { type: "canteenPillar", x: 39, y: 22 });
-  addFloorDecoration(canteen, { type: "canteenSofa", x: 2, y: 11, tileWidth: 5, tileHeight: 2 });
-  addFloorDecoration(canteen, { type: "canteenSofa", x: 2, y: 20, tileWidth: 5, tileHeight: 2 });
-  addFloorDecoration(canteen, { type: "canteenCounter", x: 39, y: 7, tileWidth: 12, tileHeight: 2 });
-  addFloorDecoration(canteen, { type: "canteenVending", x: 54, y: 12, tileWidth: 2, tileHeight: 3 });
-  addFloorDecoration(canteen, { type: "canteenVending", x: 54, y: 17, tileWidth: 2, tileHeight: 3 });
-  addFloorDecoration(canteen, { type: "canteenMenu", x: 45, y: 13, tileWidth: 3, tileHeight: 2 });
-  for (const table of [
-    { x: 23, y: 15 }, { x: 31, y: 15 }, { x: 23, y: 25 }, { x: 31, y: 25 }
-  ]) {
-    addFloorDecoration(canteen, { type: "canteenTable", x: table.x, y: table.y, tileWidth: 4, tileHeight: 2 });
-    addFloorDecoration(canteen, { type: "canteenChair", x: table.x, y: table.y + 2, color: "#b64040" });
-    addFloorDecoration(canteen, { type: "canteenChair", x: table.x + 3, y: table.y + 2, color: "#f1f0e9" });
+  addFloorDecoration(canteen, { type: "canteenPillar", x: 18, y: 6 });
+  addFloorDecoration(canteen, { type: "canteenPillar", x: 18, y: 16 });
+  addFloorDecoration(canteen, { type: "canteenPillar", x: 18, y: 27 });
+  addFloorDecoration(canteen, { type: "canteenPillar", x: 39, y: 16 });
+  addFloorDecoration(canteen, { type: "canteenPillar", x: 42, y: 27 });
+  addFloorDecoration(canteen, { type: "canteenSofa", x: 2, y: 12, tileWidth: 5, tileHeight: 2 });
+  addFloorDecoration(canteen, { type: "canteenSofa", x: 2, y: 23, tileWidth: 5, tileHeight: 2 });
+  addFloorDecoration(canteen, { type: "canteenMenu", x: 47, y: 7, tileWidth: 3, tileHeight: 2 });
+  addFloorDecoration(canteen, { type: "canteenTrayStack", x: 50, y: 4, tileWidth: 2, tileHeight: 2 });
+  addFloorDecoration(canteen, { type: "canteenVending", x: 52, y: 1, tileWidth: 7, tileHeight: 3, drinks: true });
+  addFloorDecoration(canteen, { type: "canteenCounter", x: 52, y: 4, tileWidth: 7, tileHeight: 32, orientation: "vertical" });
+  addFloorDecoration(canteen, { type: "canteenRegister", x: 52, y: 33, blocks: false });
+  const canteenTables = [];
+  for (const y of [5, 11, 17, 23, 29]) {
+    for (const x of [4, 12, 21, 30, 39]) {
+      const table = { x, y };
+      canteenTables.push(table);
+      addFloorDecoration(canteen, { type: "canteenTable", x, y, tileWidth: 2, tileHeight: 2 });
+      addFloorDecoration(canteen, { type: "canteenChair", x, y: y - 1, color: "#f1f0e9" });
+      addFloorDecoration(canteen, { type: "canteenChair", x, y: y + 2, color: "#f1f0e9" });
+    }
   }
 
   let activeScene = "welcome";
@@ -572,9 +577,6 @@
   doorways = [];
   MAP_WIDTH = welcomeWorld.width;
   MAP_HEIGHT = welcomeWorld.height;
-  buildingB.map[buildingB.height - 1][9] = "floor";
-  buildingB.map[buildingB.height - 1][10] = "floor";
-
   // Player and NPC data are kept separate from map art and collision geometry.
   const player = {
     x: 19 * TILE + TILE / 2,
@@ -599,8 +601,8 @@
         "Hey! Are you going to class too?",
         "I heard the SITE 1101 projects are due soon. Good luck!"
       ],
-      x: 6 * TILE + 8,
-      y: 7 * TILE + 14,
+      x: 25 * TILE + 8,
+      y: 10 * TILE + 8,
       facing: "down",
       palette: { H: "#2c2422", S: "#e1b18d", E: "#171717", T: "#a34642", P: "#334156", B: "#17191d" }
     },
@@ -632,8 +634,8 @@
         "The library has plenty of quiet study spots.",
         "See you around campus!"
       ],
-      x: 52 * TILE + 8,
-      y: 13 * TILE + 14,
+      x: 34 * TILE + 8,
+      y: 10 * TILE + 8,
       facing: "right",
       palette: { H: "#1d1b19", S: "#e3b18d", E: "#171717", T: "#c58c3c", P: "#39454f", B: "#17191d" }
     },
@@ -650,53 +652,71 @@
       palette: { H: "#302720", S: "#d4a47f", E: "#171717", T: "#25354a", P: "#1c2837", B: "#111820", G: "#dce8f1" }
     }
   ];
-  buildingB.npcs = [buildingNpcs[0], buildingNpcs[3]];
+  const room101Kids = [
+    { x: 4, color: "#e0a244", hair: "#3c3028" },
+    { x: 10, color: "#68a0b0", hair: "#70442f" },
+    { x: 16, color: "#73a06b", hair: "#302522" }
+  ].map((kid) => ({
+    name: "Kid",
+    role: "aiKid",
+    seated: true,
+    scale: 0.76,
+    x: kid.x * TILE + 8,
+    y: 6 * TILE + 8,
+    facing: "up",
+    dialogueLines: ["Teacher, can you help my robot reach the star?"],
+    palette: { H: kid.hair, S: "#e8bb94", E: "#171717", T: kid.color, P: "#3d4752", B: "#17191d" }
+  }));
+  buildingB.npcs = [buildingNpcs[0], buildingNpcs[3], ...room101Kids];
   floor2.npcs = [buildingNpcs[1], buildingNpcs[2], buildingNpcs[4]];
   canteen.npcs = [
     {
       name: "Cashier",
       role: "cashier",
       seated: true,
-      x: 45 * TILE + 8,
-      y: 6 * TILE + 8,
+      x: 50 * TILE + 8,
+      y: 33 * TILE + 8,
       facing: "down",
       dialogueLines: ["What would you like today? The plov is fresh!"],
       palette: { H: "#49332a", S: "#d5a580", E: "#171717", T: "#31566a", P: "#253746", B: "#17212b" }
     },
     ...[
       {
-        x: 24, y: 19, hair: "#2c2422", shirt: "#a34642",
+        tableIndex: 0, chairY: -1, hair: "#2c2422", shirt: "#a34642",
         lines: ["This plov is delicious!", "I always come here between classes."]
       },
       {
-        x: 35, y: 19, hair: "#ba8148", shirt: "#568268",
+        tableIndex: 6, chairY: 2, hair: "#ba8148", shirt: "#568268",
         lines: ["The canteen is a great place to relax.", "I saved room for dessert."]
       },
       {
-        x: 24, y: 29, hair: "#34221c", shirt: "#9868a8",
+        tableIndex: 12, chairY: -1, hair: "#34221c", shirt: "#9868a8",
         lines: ["We have a big exam next week.", "A good lunch helps me focus."]
       },
       {
-        x: 35, y: 29, hair: "#1d1b19", shirt: "#c58c3c",
+        tableIndex: 18, chairY: 2, hair: "#1d1b19", shirt: "#c58c3c",
         lines: ["I like meeting friends here.", "The food counter has something for everyone."]
       }
-    ].map((student) => ({
-      name: "Student",
-      role: "canteenStudent",
-      seated: true,
-      x: student.x * TILE + 8,
-      y: student.y * TILE + 8,
-      facing: "up",
-      dialogueLines: student.lines,
-      palette: {
-        H: student.hair,
-        S: "#e1b18d",
-        E: "#171717",
-        T: student.shirt,
-        P: "#334156",
-        B: "#17191d"
-      }
-    }))
+    ].map((student) => {
+      const table = canteenTables[student.tableIndex];
+      return {
+        name: "Student",
+        role: "canteenStudent",
+        seated: true,
+        x: table.x * TILE + 8,
+        y: (table.y + student.chairY) * TILE + 8,
+        facing: "up",
+        dialogueLines: student.lines,
+        palette: {
+          H: student.hair,
+          S: "#e1b18d",
+          E: "#171717",
+          T: student.shirt,
+          P: "#334156",
+          B: "#17191d"
+        }
+      };
+    })
   ];
   let buildingBVisited = false;
   const getNpcs = () => {
@@ -716,6 +736,37 @@
     .filter(({ distance }) => distance < TILE * 3)
     .sort((first, second) => first.distance - second.distance)[0]?.npc || null;
   let questComplete = false;
+
+  const updateQuestGoal = () => {
+    if (questComplete) {
+      questGoal.textContent = "Portfolio approved!";
+      questGoal.classList.add("is-complete");
+    } else if (!gateUnlocked) {
+      questGoal.textContent = "Scan your student card";
+      questGoal.classList.remove("is-complete");
+    } else if (!buildingBVisited) {
+      questGoal.textContent = "Find Building B";
+      questGoal.classList.remove("is-complete");
+    } else if (!teacherQuestStarted) {
+      questGoal.textContent = "Find Mr. Shahaliyev";
+      questGoal.classList.remove("is-complete");
+    } else if (earnedBadges.size < 3) {
+      questGoal.textContent = `Earn 3 project badges (${earnedBadges.size} / 3)`;
+      questGoal.classList.remove("is-complete");
+    } else {
+      questGoal.textContent = "Return to Mr. Shahaliyev for your final exam";
+      questGoal.classList.remove("is-complete");
+    }
+  };
+
+  const awardBadge = (badge) => {
+    if (earnedBadges.has(badge)) return;
+    earnedBadges.add(badge);
+    const slot = badgeSlots.querySelector(`[data-badge="${badge}"]`);
+    slot?.classList.add("is-earned");
+    updateQuestGoal();
+    showMessage(`Badge earned: ${badge === "logic" ? "Logic Gates 🔌" : badge === "robotics" ? "Robotics 🤖" : "Hour of AI 🎓"}`, 3200);
+  };
 
   let activeWorld = welcomeWorld;
   const camera = {
@@ -905,6 +956,22 @@
     context.fillRect(x + 16, y + 4, 5, 2);
     context.fillStyle = "#d8dfe2";
     context.fillRect(x + 18, y + 2, 1, 1);
+  };
+
+  const drawRobotTable = (item) => {
+    drawDesk(item, "#4e6467");
+    const x = item.x * TILE - camera.x;
+    const y = item.y * TILE - camera.y;
+    context.fillStyle = "#ecefeb";
+    context.fillRect(x + 5, y + 1, 27, 11);
+    context.fillStyle = "#202a2d";
+    context.fillRect(x + 8, y + 4, 21, 5);
+    context.fillStyle = "#e2b735";
+    context.fillRect(x + 11, y + 5, 6, 3);
+    context.fillStyle = "#5ba2b0";
+    context.fillRect(x + 19, y + 5, 6, 3);
+    context.fillStyle = "#303a40";
+    context.fillRect(x + 15, y + 3, 5, 2);
   };
 
   const drawPlant = (item) => {
@@ -1240,27 +1307,135 @@
     context.fillRect(x + width - 10, y + height - 3, 4, 3);
   };
 
-  const drawCanteenCounter = (item) => {
+  const drawCanteenCounter = (item, now = 0) => {
     const x = item.x * TILE - camera.x;
     const y = item.y * TILE - camera.y;
     const width = item.tileWidth * TILE;
     const height = item.tileHeight * TILE;
-    context.fillStyle = "#7a6652";
-    context.fillRect(x, y + 5, width, height - 3);
-    context.fillStyle = "#e8e7df";
-    context.fillRect(x, y + 2, width, 6);
-    context.fillStyle = "#b8b7b0";
-    context.fillRect(x + 2, y + 8, width - 4, 2);
-    for (let tray = 0; tray < 4; tray += 1) {
-      context.fillStyle = "#9da5a5";
-      context.fillRect(x + 13 + tray * 36, y - 2, 25, 5);
-      context.fillStyle = tray % 2 === 0 ? "#d9c99c" : "#c8d3d5";
-      context.fillRect(x + 16 + tray * 36, y - 1, 19, 2);
-    }
-    context.fillStyle = "#252f35";
-    context.fillRect(x + width - 24, y - 9, 13, 9);
-    context.fillStyle = "#8fc7ce";
-    context.fillRect(x + width - 22, y - 7, 9, 5);
+    const categories = [
+      { name: "PLOV", price: "$4", color: "#e9c34e" },
+      { name: "SALAD", price: "$3", color: "#72a454" },
+      { name: "SOUP", price: "$3", color: "#d47b37" },
+      { name: "KEBAB", price: "$5", color: "#a84d35" },
+      { name: "BREAD", price: "$1", color: "#c7904d" },
+      { name: "FRUIT", price: "$2", color: "#e14d46" },
+      { name: "DESSERT", price: "$3", color: "#d68ac1" }
+    ];
+    context.fillStyle = "rgb(36 41 43 / 28%)";
+    context.fillRect(x + 3, y + 3, width - 3, height);
+    context.fillStyle = "#47545a";
+    context.fillRect(x, y, width, height);
+    context.fillStyle = "#e6e9e7";
+    context.fillRect(x + 2, y + 2, width - 5, height - 4);
+    context.fillStyle = "#909a9b";
+    context.fillRect(x + 4, y + 4, width - 9, height - 8);
+
+    const sectionHeight = (height - 8) / categories.length;
+    categories.forEach((food, index) => {
+      const sectionY = y + 4 + index * sectionHeight;
+      context.fillStyle = "#c3c9c8";
+      context.fillRect(x + 5, sectionY + sectionHeight - 1, width - 10, 1);
+      context.fillStyle = "#27373e";
+      context.textAlign = "left";
+      context.textBaseline = "top";
+      drawGameText(food.name, x + 8, sectionY + 3);
+      context.fillStyle = "#f4eedc";
+      context.fillRect(x + width - 34, sectionY + 2, 27, 12);
+      context.fillStyle = "#3e4544";
+      drawGameText(food.price, x + width - 31, sectionY + 4);
+
+      const trayX = x + 7;
+      const trayY = sectionY + 18;
+      const trayWidth = width - 14;
+      const trayHeight = Math.max(34, sectionHeight - 21);
+      context.fillStyle = "#bbc3c5";
+      context.fillRect(trayX, trayY, trayWidth, trayHeight);
+      context.fillStyle = "#f4f4ef";
+      context.fillRect(trayX + 2, trayY + 2, trayWidth - 4, trayHeight - 4);
+      context.fillStyle = "#7c898c";
+      context.fillRect(trayX + 2, trayY + trayHeight - 3, trayWidth - 4, 1);
+      context.fillStyle = food.color;
+      if (index === 0) {
+        context.fillRect(trayX + 8, trayY + 8, 41, 12);
+        context.fillStyle = "#f6df72";
+        for (let grain = 0; grain < 8; grain += 1) {
+          context.fillRect(trayX + 10 + (grain * 17) % 37, trayY + 9 + (grain % 3) * 3, 3, 2);
+        }
+        context.fillStyle = "#7b9d44";
+        context.fillRect(trayX + 24, trayY + 16, 3, 3);
+        context.fillRect(trayX + 42, trayY + 12, 3, 3);
+      } else if (index === 1) {
+        context.fillStyle = "#477a52";
+        context.beginPath();
+        context.ellipse(trayX + trayWidth / 2, trayY + trayHeight / 2, 20, 10, 0, 0, Math.PI * 2);
+        context.fill();
+        context.fillStyle = "#6ca85c";
+        context.fillRect(trayX + 17, trayY + 10, 28, 8);
+        context.fillStyle = "#e65c48";
+        context.fillRect(trayX + 23, trayY + 11, 5, 5);
+        context.fillRect(trayX + 36, trayY + 14, 5, 4);
+        context.fillStyle = "#f1d264";
+        context.fillRect(trayX + 30, trayY + 10, 4, 4);
+      } else if (index === 2) {
+        for (let pot = 0; pot < 3; pot += 1) {
+          const potX = trayX + 10 + pot * 25;
+          context.fillStyle = "#637074";
+          context.fillRect(potX, trayY + 12, 17, 12);
+          context.fillStyle = "#c17b38";
+          context.fillRect(potX + 2, trayY + 10, 13, 9);
+          context.fillStyle = "#e6a84b";
+          context.fillRect(potX + 4, trayY + 13, 8, 3);
+          const steam = Math.round(Math.sin(now * 0.008 + pot) * 2);
+          context.fillStyle = "rgb(255 255 255 / 78%)";
+          context.fillRect(potX + 5 + steam, trayY + 5, 2, 4);
+          context.fillRect(potX + 10 - steam, trayY + 3, 2, 5);
+        }
+      } else if (index === 3) {
+        for (let skewer = 0; skewer < 3; skewer += 1) {
+          const skewerX = trayX + 11 + skewer * 22;
+          context.fillStyle = "#765139";
+          context.fillRect(skewerX, trayY + 7, 2, 23);
+          for (let bite = 0; bite < 3; bite += 1) {
+            context.fillStyle = bite % 2 ? "#597b48" : "#9b4936";
+            context.fillRect(skewerX - 3, trayY + 9 + bite * 6, 8, 5);
+          }
+        }
+      } else if (index === 4) {
+        context.fillStyle = "#99734c";
+        context.fillRect(trayX + 11, trayY + 13, 48, 12);
+        context.fillStyle = "#d9b36f";
+        for (let loaf = 0; loaf < 3; loaf += 1) {
+          context.fillRect(trayX + 15 + loaf * 14, trayY + 8, 12, 9);
+          context.fillStyle = "#f1d49a";
+          context.fillRect(trayX + 18 + loaf * 14, trayY + 10, 5, 1);
+          context.fillStyle = "#d9b36f";
+        }
+      } else if (index === 5) {
+        const fruits = ["#d94c43", "#e7b948", "#6ca85a", "#8c5cb0", "#e7893f", "#d94c43"];
+        fruits.forEach((color, fruitIndex) => {
+          context.fillStyle = color;
+          context.beginPath();
+          context.arc(trayX + 14 + (fruitIndex % 3) * 17, trayY + 11 + Math.floor(fruitIndex / 3) * 12, 5, 0, Math.PI * 2);
+          context.fill();
+          context.fillStyle = "#4e8749";
+          context.fillRect(trayX + 13 + (fruitIndex % 3) * 17, trayY + 5 + Math.floor(fruitIndex / 3) * 12, 3, 3);
+        });
+      } else {
+        for (let cake = 0; cake < 3; cake += 1) {
+          const cakeX = trayX + 10 + cake * 24;
+          context.fillStyle = "#c18b64";
+          context.fillRect(cakeX, trayY + 12, 17, 11);
+          context.fillStyle = ["#d98ac1", "#f0d477", "#b794d4"][cake];
+          context.fillRect(cakeX, trayY + 8, 17, 6);
+          context.fillStyle = "#fff4df";
+          context.fillRect(cakeX + 6, trayY + 9, 4, 2);
+        }
+      }
+    });
+    context.fillStyle = "rgb(208 239 238 / 33%)";
+    context.fillRect(x + 5, y + 5, 4, height - 10);
+    context.fillStyle = "#e8eded";
+    context.fillRect(x + width - 4, y + 4, 2, height - 8);
   };
 
   const drawCanteenVending = (item) => {
@@ -1272,10 +1447,26 @@
     context.fillRect(x + 2, y, width - 4, height);
     context.fillStyle = "#a7c8ca";
     context.fillRect(x + 5, y + 3, width - 10, height - 13);
-    for (let row = 0; row < 3; row += 1) {
-      for (let column = 0; column < 2; column += 1) {
-        context.fillStyle = ["#dfb858", "#db6d59", "#73a9a0", "#decfc0", "#9d83aa", "#d9a85d"][row * 2 + column];
-        context.fillRect(x + 7 + column * 10, y + 5 + row * 9, 6, 6);
+    if (item.drinks) {
+      const bottleColors = ["#d64d46", "#e1b548", "#397db5", "#6da657", "#8c65a8", "#db7642"];
+      for (let bottle = 0; bottle < bottleColors.length; bottle += 1) {
+        const bottleX = x + 10 + bottle * 12;
+        context.fillStyle = bottleColors[bottle];
+        context.fillRect(bottleX, y + 8, 7, 14);
+        context.fillRect(bottleX + 1, y + 5, 5, 4);
+        context.fillStyle = "#e5f1ed";
+        context.fillRect(bottleX + 2, y + 12, 3, 4);
+      }
+      context.fillStyle = "#dfe8e6";
+      context.textAlign = "center";
+      context.textBaseline = "top";
+      drawGameText("DRINKS", x + width / 2, y + height - 15);
+    } else {
+      for (let row = 0; row < 3; row += 1) {
+        for (let column = 0; column < 2; column += 1) {
+          context.fillStyle = ["#dfb858", "#db6d59", "#73a9a0", "#decfc0", "#9d83aa", "#d9a85d"][row * 2 + column];
+          context.fillRect(x + 7 + column * 10, y + 5 + row * 9, 6, 6);
+        }
       }
     }
     context.fillStyle = "#d3d8d6";
@@ -1307,16 +1498,46 @@
     const y = item.y * TILE - camera.y;
     const width = item.tileWidth * TILE;
     const height = item.tileHeight * TILE;
-    context.fillStyle = "#68462d";
-    context.fillRect(x + 7, y + 12, width - 14, height - 9);
-    context.fillStyle = "#a87343";
-    context.fillRect(x + 2, y + 5, width - 4, height - 10);
-    context.fillStyle = "#d6a86e";
-    context.fillRect(x + 5, y + 7, width - 10, 2);
-    context.fillStyle = "#eee8dc";
-    context.fillRect(x + width / 2 - 8, y + 13, 16, 5);
-    context.fillStyle = "#b84242";
-    context.fillRect(x + width / 2 - 3, y + 11, 6, 4);
+    context.fillStyle = "rgb(38 43 47 / 18%)";
+    context.fillRect(x + 3, y + height - 3, width - 6, 4);
+    context.fillStyle = "#81898b";
+    context.fillRect(x + 5, y + 10, 3, height - 7);
+    context.fillRect(x + width - 8, y + 10, 3, height - 7);
+    context.fillStyle = "#f0f0eb";
+    context.fillRect(x + 2, y + 3, width - 4, height - 10);
+    context.fillStyle = "#fff";
+    context.fillRect(x + 4, y + 4, width - 8, height - 14);
+    context.fillStyle = "#cbd0cf";
+    context.fillRect(x + 4, y + height - 7, width - 8, 2);
+  };
+
+  const drawCanteenTrayStack = (item) => {
+    const x = item.x * TILE - camera.x;
+    const y = item.y * TILE - camera.y;
+    for (let tray = 0; tray < 4; tray += 1) {
+      const trayY = y + 30 - tray * 7;
+      context.fillStyle = "#626d72";
+      context.fillRect(x + 3, trayY + 4, 25, 4);
+      context.fillStyle = "#e0e3e1";
+      context.fillRect(x + 2, trayY, 27, 4);
+      context.fillStyle = "#f6f7f3";
+      context.fillRect(x + 4, trayY + 1, 21, 1);
+    }
+  };
+
+  const drawCanteenRegister = (item) => {
+    const x = item.x * TILE - camera.x;
+    const y = item.y * TILE - camera.y;
+    context.fillStyle = "#3d484b";
+    context.fillRect(x + 8, y + 4, 25, 20);
+    context.fillStyle = "#20282d";
+    context.fillRect(x + 12, y, 18, 12);
+    context.fillStyle = "#a9d8d0";
+    context.fillRect(x + 14, y + 2, 14, 7);
+    context.fillStyle = "#dfe4df";
+    for (let key = 0; key < 3; key += 1) {
+      context.fillRect(x + 12 + key * 6, y + 14, 3, 3);
+    }
   };
 
   const drawCanteenChair = (item) => {
@@ -1361,19 +1582,24 @@
     canteenSofa: drawCanteenSofa,
     canteenCounter: drawCanteenCounter,
     canteenVending: drawCanteenVending,
+    canteenTrayStack: drawCanteenTrayStack,
+    canteenRegister: drawCanteenRegister,
     canteenMenu: drawCanteenMenu,
     canteenTable: drawCanteenTable,
-    canteenChair: drawCanteenChair
+    canteenChair: drawCanteenChair,
+    robotTable: drawRobotTable
   };
 
-  const drawDecorations = () => {
+  const drawDecorations = (now) => {
     for (const decoration of decorations) {
       const screenX = decoration.x * TILE - camera.x;
       const screenY = decoration.y * TILE - camera.y;
-      if (screenX < -160 || screenX > VIEW_WIDTH + 160 || screenY < -48 || screenY > VIEW_HEIGHT + 48) {
+      const screenRight = screenX + (decoration.tileWidth || 1) * TILE;
+      const screenBottom = screenY + (decoration.tileHeight || 1) * TILE;
+      if (screenRight < -160 || screenX > VIEW_WIDTH + 160 || screenBottom < -48 || screenY > VIEW_HEIGHT + 48) {
         continue;
       }
-      decorationDrawers[decoration.type](decoration);
+      decorationDrawers[decoration.type](decoration, now);
     }
   };
 
@@ -2256,19 +2482,26 @@
   const drawCharacter = (character, now, showTalkPrompt = false) => {
     const screenX = Math.round(character.x - camera.x - 8);
     const screenY = Math.round(character.y - camera.y - (character.seated ? 20 : 24));
+    const characterScale = character.scale || 1;
     if (screenX < -20 || screenX > VIEW_WIDTH + 20 || screenY < -28 || screenY > VIEW_HEIGHT + 28) {
       return;
     }
 
     context.fillStyle = "rgb(31 39 42 / 12%)";
     context.beginPath();
-    context.ellipse(screenX + 8, screenY + 23, 9, 3, 0, 0, Math.PI * 2);
+    context.ellipse(screenX + 8, screenY + 23, 9 * characterScale, 3 * characterScale, 0, 0, Math.PI * 2);
     context.fill();
     context.fillStyle = "rgb(31 39 42 / 25%)";
     context.beginPath();
-    context.ellipse(screenX + 8, screenY + 23, 6, 2, 0, 0, Math.PI * 2);
+    context.ellipse(screenX + 8, screenY + 23, 6 * characterScale, 2 * characterScale, 0, 0, Math.PI * 2);
     context.fill();
 
+    context.save();
+    if (characterScale !== 1) {
+      context.translate(screenX + 8, screenY + 23);
+      context.scale(characterScale, characterScale);
+      context.translate(-screenX - 8, -screenY - 23);
+    }
     if (character.seated) {
       drawSeatedCharacter(character, screenX, screenY);
     } else if (character === player) {
@@ -2319,6 +2552,7 @@
       context.fillStyle = "#dce4ec";
       context.fillRect(screenX + 7, screenY + 12, 2, 7);
     }
+    context.restore();
 
     if (showTalkPrompt) {
       drawTalkBubble(screenX, screenY);
@@ -2339,7 +2573,7 @@
       if (isBuildingScene()) {
         doorways.forEach(drawDoorway);
       }
-      drawDecorations();
+      drawDecorations(now);
     } else {
       drawOutdoorScene(now);
     }
@@ -2434,6 +2668,18 @@
     }, 30);
   };
 
+  const completeFinalExam = () => {
+    questComplete = true;
+    updateQuestGoal();
+    const elapsed = Math.max(0, performance.now() - questStartedAt);
+    const totalSeconds = Math.floor(elapsed / 1000);
+    const duration = `${Math.floor(totalSeconds / 60)}:${String(totalSeconds % 60).padStart(2, "0")}`;
+    window.AdaMiniGames.openEnding({
+      duration,
+      onReplay: () => window.location.reload()
+    });
+  };
+
   const beginDialogue = (npc) => {
     const deltaX = player.x - npc.x;
     const deltaY = player.y - npc.y;
@@ -2442,11 +2688,40 @@
       : deltaY < 0 ? "up" : "down";
     pressedKeys.clear();
     runHeld = false;
+    let lines = npc.dialogueLines?.length ? npc.dialogueLines : ["Hello! Welcome to campus."];
+    let onComplete = null;
+    if (npc.role === "instructor") {
+      if (!teacherQuestStarted) {
+        teacherQuestStarted = true;
+        questStartedAt = performance.now();
+        badgeSlots.hidden = false;
+        lines = [
+          "Ah, Kamal! You found Building B. I was starting to think you got lost in the canteen.",
+          "It's deadline day. I can't approve your portfolio yet.",
+          "Earn 3 project badges in this building, then come back for your final exam."
+        ];
+        updateQuestGoal();
+      } else if (earnedBadges.size < 3) {
+        lines = [`Badges first, exam later! You have ${earnedBadges.size} / 3.`];
+      } else {
+        lines = ["Impressive. All three badges! Time for your final exam."];
+        onComplete = () => window.AdaMiniGames.openExam(completeFinalExam);
+      }
+    } else if (npc.role === "aiKid") {
+      if (!teacherQuestStarted) {
+        onComplete = () => showMessage("Talk to Mr. Shahaliyev to start your project quest.");
+      } else if (!earnedBadges.has("ai")) {
+        onComplete = () => window.AdaMiniGames.openHourAI((badge) => awardBadge(badge));
+      } else {
+        lines = ["Thank you, teacher!"];
+      }
+    }
     activeDialogue = {
       npc,
-      lines: npc.dialogueLines?.length ? npc.dialogueLines : ["Hello! Welcome to campus."],
+      lines,
       lineIndex: 0,
-      shown: 0
+      shown: 0,
+      onComplete
     };
     dialogueName.textContent = npc.name;
     dialogueBox.hidden = false;
@@ -2454,12 +2729,14 @@
   };
 
   const closeDialogue = () => {
+    const onComplete = activeDialogue?.onComplete;
     window.clearInterval(dialogueTimer);
     dialogueTimer = 0;
     activeDialogue = null;
     dialogueBox.hidden = true;
     pressedKeys.clear();
     runHeld = false;
+    onComplete?.();
   };
 
   const advanceDialogue = () => {
@@ -2545,7 +2822,7 @@
       MAP_HEIGHT = activeWorld.height;
       floorIndicator.textContent = activeWorld.floorLabel;
       floorIndicator.hidden = false;
-      questGoal.textContent = questComplete ? "Found Mr. Shahaliyev" : "Find Mr. Shahaliyev";
+      if (teacherQuestStarted) badgeSlots.hidden = false;
     } else {
       activeWorld = sceneWorlds[sceneName];
       map = activeWorld.map;
@@ -2556,14 +2833,9 @@
       floorIndicator.hidden = true;
       MAP_WIDTH = activeWorld.width;
       MAP_HEIGHT = activeWorld.height;
-      questGoal.textContent = questComplete
-        ? "Found Mr. Shahaliyev"
-        : buildingBVisited
-          ? "Find Mr. Shahaliyev"
-          : gateUnlocked
-            ? "Find Building B"
-            : "Scan your student card";
+      if (questComplete || teacherQuestStarted) badgeSlots.hidden = false;
     }
+    updateQuestGoal();
     player.x = x;
     player.y = y;
     player.facing = facing;
@@ -2638,7 +2910,7 @@
       }
     } else if (activeScene === "campus") {
       if (player.y < 22 * TILE && player.x >= 46 * TILE && player.x <= 52 * TILE) {
-        beginTransition("buildingB", 10 * TILE + 8, 35 * TILE + 8, "up");
+        beginTransition("buildingB", 20 * TILE + 8, 26 * TILE + 8, "up");
       } else if (player.y < 2 * TILE) {
         beginTransition("welcome", 19 * TILE + 8, 2 * TILE + 8, "down");
       }
@@ -2657,7 +2929,7 @@
       } else if (activeScene === "buildingBMinus1" && enteredStair(lowerStair, previousX, previousY)) {
         const landing = stairLanding(lowerStair);
         beginTransition("buildingB", landing.x, landing.y, "up");
-      } else if (activeScene === "buildingB" && player.y > (MAP_HEIGHT - 1.5) * TILE && player.x >= 8 * TILE && player.x <= 12 * TILE) {
+      } else if (activeScene === "buildingB" && player.y > (MAP_HEIGHT - 1.5) * TILE && player.x >= 18 * TILE && player.x <= 22 * TILE) {
         beginTransition("campus", 44 * TILE + 8, 23 * TILE + 8, "down");
       }
     }
@@ -2683,13 +2955,6 @@
       }
     });
 
-    const currentInstructor = (activeWorld.npcs || []).find((npc) => npc.role === "instructor");
-    if (!questComplete && currentInstructor &&
-      Math.hypot(player.x - currentInstructor.x, player.y - currentInstructor.y) < TILE * 2) {
-      questComplete = true;
-      questGoal.textContent = "Found Mr. Shahaliyev";
-      questGoal.classList.add("is-complete");
-    }
   };
 
   const updateNPCs = (deltaTime) => {
@@ -2719,7 +2984,7 @@
   };
 
   const updatePlayer = (deltaTime) => {
-    if (studentCardShown || sceneTransition || activeDialogue) {
+    if (studentCardShown || sceneTransition || activeDialogue || window.AdaMiniGames.isOpen()) {
       player.moving = false;
       return;
     }
@@ -2776,6 +3041,12 @@
   };
 
   window.addEventListener("keydown", (event) => {
+    if (window.AdaMiniGames.isOpen()) {
+      if (event.code.startsWith("Arrow") || event.code === "Space") {
+        event.preventDefault();
+      }
+      return;
+    }
     if (event.code === "ShiftLeft" || event.code === "ShiftRight") {
       if (!studentCardShown && !sceneTransition && !activeDialogue) {
         runHeld = true;
@@ -2850,6 +3121,9 @@
   runButton.addEventListener("lostpointercapture", releaseRun);
 
   const triggerAction = () => {
+    if (window.AdaMiniGames.isOpen()) {
+      return;
+    }
     if (activeDialogue) {
       advanceDialogue();
       return;
@@ -2864,6 +3138,35 @@
       return;
     }
 
+    const nearbyActivity = decorations
+      .filter((decoration) => decoration.activity)
+      .map((decoration) => ({
+        decoration,
+        distance: Math.hypot(
+          player.x - (decoration.x + (decoration.tileWidth || 1) / 2) * TILE,
+          player.y - (decoration.y + (decoration.tileHeight || 1) / 2) * TILE
+        )
+      }))
+      .filter(({ distance }) => distance < TILE * 3)
+      .sort((first, second) => first.distance - second.distance)[0]?.decoration;
+    if (nearbyActivity) {
+      const badge = nearbyActivity.activity === "logic" ? "logic" : "robotics";
+      if (!teacherQuestStarted) {
+        showMessage("Talk to Mr. Shahaliyev to start your project quest.");
+      } else if (earnedBadges.has(badge)) {
+        showMessage(`You already earned the ${badge === "logic" ? "Logic Gates" : "Robotics"} badge.`);
+      } else {
+        pressedKeys.clear();
+        runHeld = false;
+        if (badge === "logic") {
+          window.AdaMiniGames.openLogic((earnedBadge) => awardBadge(earnedBadge));
+        } else {
+          window.AdaMiniGames.openRobotics((earnedBadge) => awardBadge(earnedBadge));
+        }
+      }
+      return;
+    }
+
     const nearTurnstile = welcomeWorld.turnstiles.some((tileX) =>
       Math.hypot(player.x - (tileX + 0.5) * TILE, player.y - 8.5 * TILE) < TILE * 2.5
     );
@@ -2874,8 +3177,7 @@
         for (let x = 16; x <= 22; x += 1) {
           welcomeWorld.solidTiles.delete(tileKey(x, 8));
         }
-        questGoal.textContent = "Find Building B";
-        questGoal.classList.remove("is-complete");
+        updateQuestGoal();
         playScanBeep();
         showStudentCard();
       } else {

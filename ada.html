@@ -11,6 +11,7 @@
   <link rel="stylesheet" href="css/style.css">
   <link rel="stylesheet" href="css/ada.css">
   <script src="js/main.js" defer></script>
+  <script src="js/minigames.js" defer></script>
   <script src="js/ada.js" defer></script>
 </head>
 <body>
@@ -39,6 +40,11 @@
       <section class="quest-panel" aria-label="Campus quest">
         <p class="quest-title"><span class="quest-icon" aria-hidden="true">✦</span> Quest</p>
         <p class="quest-goal" id="quest-goal">Scan your student card</p>
+        <div class="badge-slots" id="badge-slots" aria-label="Project badges" hidden>
+          <span class="badge-slot" data-badge="logic" aria-label="Logic Gates badge">🔌 <span>Logic Gates</span></span>
+          <span class="badge-slot" data-badge="robotics" aria-label="Robotics badge">🤖 <span>Robotics</span></span>
+          <span class="badge-slot" data-badge="ai" aria-label="Hour of AI badge">🎓 <span>Hour of AI</span></span>
+        </div>
         <div id="room-visit-panel" hidden>
           <h2>Rooms visited</h2>
           <ul class="room-checklist" id="room-checklist" aria-live="polite">
@@ -98,6 +104,9 @@
           <p class="dialogue-name" id="dialogue-name"></p>
           <p class="dialogue-text" id="dialogue-text"></p>
           <p class="dialogue-prompt">E / Space / A · Next</p>
+        </section>
+        <section class="mini-game-modal" id="mini-game-modal" role="dialog" aria-modal="true" aria-live="polite" aria-label="Campus activity" hidden>
+          <div class="mini-game-content" id="mini-game-content"></div>
         </section>
       </div>
       <div class="game-footer">
