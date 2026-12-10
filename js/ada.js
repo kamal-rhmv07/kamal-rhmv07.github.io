@@ -38,7 +38,8 @@
   const earnedBadges = new Set();
   const visitedRooms = new Set(["lobby"]);
   const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-
+  const fx = window.AdaFx;
+  let fxNow = 0;
   const clamp = (value, min, max) => Math.min(Math.max(value, min), max);
   const tileKey = (x, y) => `${x},${y}`;
 
@@ -1035,6 +1036,7 @@
     context.fillStyle = "#718da0";
     context.fillRect(x + 7, y + 7, 1, 5);
     context.fillRect(x + 3, y + 11, 10, 1);
+    fx.glassSheen(context, x + 3, y + 3, 10, 9, x + camera.x, fxNow);
   };
 
   const drawInteriorGlassTile = (x, y) => {
@@ -1047,6 +1049,7 @@
     context.fillStyle = "#578282";
     context.fillRect(x, y + 14, TILE, 2);
     context.fillRect(x + 8, y + 2, 1, 11);
+    fx.glassSheen(context, x + 2, y + 2, 12, 11, x + camera.x, fxNow);
   };
 
   const drawGameText = (text, x, y, size = 8) => {
@@ -1916,17 +1919,22 @@
     robotTable: drawRobotTable
   };
 
+  const FLAT_DECORATIONS = new Set(["rug", "mat"]);
+
   const drawDecorations = (now) => {
-    for (const decoration of decorations) {
+    const visible = decorations.filter((decoration) => {
       const screenX = decoration.x * TILE - camera.x;
       const screenY = decoration.y * TILE - camera.y;
       const screenRight = screenX + (decoration.tileWidth || 1) * TILE;
       const screenBottom = screenY + (decoration.tileHeight || 1) * TILE;
-      if (screenRight < -160 || screenX > VIEW_WIDTH + 160 || screenBottom < -48 || screenY > VIEW_HEIGHT + 48) {
-        continue;
-      }
-      decorationDrawers[decoration.type](decoration, now);
-    }
+      return !(screenRight < -160 || screenX > VIEW_WIDTH + 160 || screenBottom < -48 || screenY > VIEW_HEIGHT + 48);
+    });
+    visible.filter((decoration) => FLAT_DECORATIONS.has(decoration.type))
+      .forEach((decoration) => decorationDrawers[decoration.type](decoration, now));
+    visible.forEach((decoration) => fx.decorationShadow(context, decoration, camera));
+    visible.filter((decoration) => !FLAT_DECORATIONS.has(decoration.type))
+      .forEach((decoration) => decorationDrawers[decoration.type](decoration, now));
+    fx.life(context, visible, camera, now, VIEW_WIDTH, VIEW_HEIGHT);
   };
 
   // Outdoor tiles and landmarks are drawn procedurally at the same 16px scale.
@@ -1993,7 +2001,8 @@
   };
 
   const drawPineTree = (tree, canopyLayer) => {
-    const x = tree.x * TILE - camera.x;
+    const swayOffset = canopyLayer ? fx.sway(fxNow, tree.x * 1.7 + tree.y * 0.9) : 0;
+    const x = tree.x * TILE - camera.x + swayOffset;
     const y = tree.y * TILE - camera.y;
     if (canopyLayer) {
       context.fillStyle = "#173b30";
@@ -2038,11 +2047,12 @@
     context.fillRect(x - 1, y + 12, 19, 5);
     context.fillStyle = "#315d3b";
     context.fillRect(x - 1, y + 5, 18, 9);
+    const hedgeSway = fx.sway(fxNow, hedge.x * 2.3 + hedge.y, 0.8);
     context.fillStyle = "#4d8050";
-    context.fillRect(x, y + 3, 16, 8);
+    context.fillRect(x + hedgeSway, y + 3, 16, 8);
     context.fillStyle = "#70a35c";
-    context.fillRect(x + 2, y + 4, 5, 2);
-    context.fillRect(x + 10, y + 8, 4, 2);
+    context.fillRect(x + 2 + hedgeSway, y + 4, 5, 2);
+    context.fillRect(x + 10 + hedgeSway, y + 8, 4, 2);
   };
 
   const drawFlowers = (flowers) => {
@@ -2198,7 +2208,7 @@
   };
 
   const drawWavingFlag = (flag, x, y, width, height, now) => {
-    const wave = [0, 1, -1][Math.floor(now / 420) % 3];
+    const wave = reducedMotion ? 0 : Math.sin(now / 520) * 1.6;
     const outline = () => {
       context.beginPath();
       context.moveTo(x, y);
@@ -2260,6 +2270,13 @@
         context.restore();
       }
     }
+    if (!reducedMotion) {
+      for (let column = 0; column < width; column += 4) {
+        const shade = Math.sin(column * 0.16 - now / 380);
+        context.fillStyle = shade > 0 ? `rgb(255 255 255 / ${Math.round(shade * 9)}%)` : `rgb(10 20 40 / ${Math.round(-shade * 12)}%)`;
+        context.fillRect(x + column, y - 2, 4, height + 4);
+      }
+    }
     context.restore();
     outline();
     context.strokeStyle = "#34484b";
@@ -2292,6 +2309,7 @@
     context.fillStyle = "#405c61";
     context.fillRect(x + width / 2, y + 2, 2, height - 4);
     context.fillRect(x + 2, y + height - 4, width - 4, 2);
+    fx.glassSheen(context, x + 3, y + 3, width - 6, height - 7, x + camera.x, fxNow);
   };
 
   const drawAcademicBuilding = (building, x, y, width, height) => {
@@ -2536,6 +2554,8 @@
         context.fillRect(windowX + 2, y + 12, 4, Math.min(23, height - 24));
         context.fillStyle = "#9ccbc4";
         context.fillRect(windowX + 8, y + 10, 1, Math.min(37, height - 20));
+        fx.glassSheen(context, windowX, y + 10, 17, Math.min(37, height - 20), windowX + camera.x, fxNow);
+        context.fillStyle = "#9ccbc4";
       }
       context.fillStyle = "#167c7d";
       context.fillRect(x + 5, y + 4, 5, height - 8);
@@ -2641,6 +2661,8 @@
       return;
     }
     drawOutdoorTiles();
+    fx.drawDetail(context, map, camera, VIEW_WIDTH, VIEW_HEIGHT);
+    fx.outdoorShadows(context, activeWorld, camera);
     if (activeScene === "campus") {
       drawCampusPlaza();
     }
@@ -2756,8 +2778,10 @@
 
   const draw = (now) => {
     context.clearRect(0, 0, VIEW_WIDTH, VIEW_HEIGHT);
+    fxNow = now;
     if (isBuildingScene() || activeScene === "welcomeInterior") {
       drawMap();
+      fx.drawDetail(context, map, camera, VIEW_WIDTH, VIEW_HEIGHT);
       if (isBuildingScene()) {
         doorways.forEach(drawDoorway);
       }
@@ -2775,6 +2799,15 @@
         drawTurnstileSign();
       }
     }
+    fx.lighting(context, {
+      indoor: isBuildingScene() || activeScene === "welcomeInterior",
+      camera,
+      map,
+      world: activeWorld || {},
+      now,
+      viewWidth: VIEW_WIDTH,
+      viewHeight: VIEW_HEIGHT
+    });
     const showGuideTalkPrompt = !activeDialogue && !studentCardShown && !sceneTransition &&
       !getNearbyNpc() && !getNearbyActivity() && !isNearTurnstile();
     if (window.AdaTitle.isActive()) {

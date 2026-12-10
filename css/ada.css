@@ -1440,3 +1440,181 @@
     animation-duration: 1ms;
   }
 }
+
+/* Unified game UI: one pixel font, border style, colors and open/close motion */
+.ada-page {
+  --g-line: #3a4a5c;
+  --g-panel-top: #0e1a26;
+  --g-panel-bottom: #0a121a;
+  --g-edge: #04080c;
+  --g-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.quest-panel,
+.game-message,
+.dialogue-box,
+.mini-game-content,
+.swipe-panel,
+.title-panel {
+  border: 2px solid var(--g-line);
+  border-radius: 0;
+  color: #fff;
+  background: linear-gradient(180deg, var(--g-panel-top), var(--g-panel-bottom));
+  box-shadow:
+    0 0 0 2px var(--g-edge),
+    inset 0 2px 0 rgb(255 255 255 / 7%),
+    inset 0 -3px 0 rgb(0 0 0 / 35%),
+    0 0.5rem 1.6rem rgb(0 0 0 / 50%);
+  font-family: "Press Start 2P", monospace;
+}
+
+.quest-panel {
+  border-left-color: var(--accent);
+}
+
+.dialogue-box,
+.mini-game-content {
+  border-color: #6f8296;
+}
+
+.title-panel {
+  background: rgb(2 5 8 / 96%);
+  box-shadow: none;
+  border: 0;
+}
+
+.mini-game-content h2 {
+  color: var(--accent);
+}
+
+.skip-button,
+.title-menu button,
+.title-back,
+.skin-card,
+.mini-game-content button,
+.mini-game-content a,
+.swipe-close {
+  border: 2px solid var(--g-line);
+  border-radius: 0;
+  color: #fff;
+  background: #101c28;
+  box-shadow: inset 0 -3px 0 rgb(0 0 0 / 35%), inset 0 2px 0 rgb(255 255 255 / 6%);
+  font-family: "Press Start 2P", monospace;
+  transition:
+    border-color 140ms ease,
+    color 140ms ease,
+    background 140ms ease,
+    transform 90ms ease;
+}
+
+.skip-button {
+  font-size: 0.5rem;
+  line-height: 1.6;
+}
+
+.skip-button:hover,
+.skip-button:focus-visible,
+.mini-game-content button:hover,
+.mini-game-content button:focus-visible,
+.mini-game-content a:hover,
+.mini-game-content a:focus-visible,
+.swipe-close:hover,
+.swipe-close:focus-visible {
+  border-color: var(--accent);
+  color: var(--accent);
+  background: #13263a;
+  outline: none;
+}
+
+.skip-button:active,
+.title-menu button:active,
+.title-back:active,
+.skin-card:active,
+.mini-game-content button:active,
+.mini-game-content a:active {
+  transform: translateY(1px);
+}
+
+.title-menu button.is-selected,
+.title-menu button:focus-visible,
+.title-back:hover,
+.title-back:focus-visible,
+.skin-card.is-selected,
+.skin-card:focus-visible {
+  background: #13263a;
+}
+
+.mini-game-content button.is-selected,
+.exam-options button.is-selected {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+/* Panels stay rendered while hidden so they can fade and scale in and out. */
+.mini-game-modal,
+.swipe-modal,
+.dialogue-box,
+.game-message,
+.title-panel {
+  transition: opacity 180ms ease, visibility 0s linear 0s;
+}
+
+.mini-game-modal[hidden],
+.swipe-modal[hidden],
+.dialogue-box[hidden],
+.game-message[hidden],
+.title-panel[hidden] {
+  visibility: hidden;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 180ms ease, visibility 0s linear 180ms;
+}
+
+.mini-game-modal[hidden] {
+  display: grid;
+}
+
+.swipe-modal[hidden] {
+  display: grid;
+}
+
+.dialogue-box[hidden],
+.game-message[hidden] {
+  display: block;
+}
+
+.title-panel[hidden] {
+  display: flex;
+}
+
+.mini-game-content,
+.swipe-panel {
+  transition: transform 220ms var(--g-ease);
+}
+
+.mini-game-modal[hidden] .mini-game-content,
+.swipe-modal[hidden] .swipe-panel {
+  transform: translateY(10px) scale(0.95);
+}
+
+.dialogue-box,
+.game-message {
+  transition: opacity 180ms ease, transform 200ms var(--g-ease), visibility 0s linear 0s;
+}
+
+.dialogue-box[hidden],
+.game-message[hidden] {
+  transform: translateY(8px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mini-game-modal,
+  .swipe-modal,
+  .dialogue-box,
+  .game-message,
+  .title-panel,
+  .mini-game-content,
+  .swipe-panel {
+    transition: none;
+  }
+}
