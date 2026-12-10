@@ -259,3 +259,61 @@ if (projectsPage) {
     projectBlocks.forEach((block) => projectObserver.observe(block));
   }
 }
+
+// Photo lightbox for the New York gallery
+const nyPhotos = [...document.querySelectorAll(".ny-item")];
+
+if (nyPhotos.length) {
+  const box = document.createElement("div");
+  box.className = "lightbox";
+  box.setAttribute("role", "dialog");
+  box.setAttribute("aria-modal", "true");
+  box.setAttribute("aria-label", "Photo viewer");
+  box.innerHTML =
+    '<button class="lightbox-btn lightbox-close" type="button" aria-label="Close">&times;</button>' +
+    '<button class="lightbox-btn lightbox-prev" type="button" aria-label="Previous photo">&#8249;</button>' +
+    '<img alt="">' +
+    '<p class="lightbox-caption"></p>' +
+    '<button class="lightbox-btn lightbox-next" type="button" aria-label="Next photo">&#8250;</button>';
+  document.body.appendChild(box);
+
+  const boxImage = box.querySelector("img");
+  const boxCaption = box.querySelector(".lightbox-caption");
+  let current = 0;
+  let opener = null;
+
+  const show = (index) => {
+    current = (index + nyPhotos.length) % nyPhotos.length;
+    const img = nyPhotos[current].querySelector("img");
+    boxImage.src = img.currentSrc || img.src;
+    boxImage.alt = img.alt;
+    boxCaption.textContent = nyPhotos[current].querySelector("figcaption").textContent;
+  };
+
+  const close = () => {
+    box.classList.remove("is-open");
+    if (opener) opener.focus();
+  };
+
+  nyPhotos.forEach((item, index) => {
+    item.querySelector(".ny-photo").addEventListener("click", (event) => {
+      opener = event.currentTarget;
+      show(index);
+      box.classList.add("is-open");
+      box.querySelector(".lightbox-close").focus();
+    });
+  });
+
+  box.addEventListener("click", (event) => {
+    if (event.target === box || event.target.closest(".lightbox-close")) close();
+    else if (event.target.closest(".lightbox-prev")) show(current - 1);
+    else if (event.target.closest(".lightbox-next")) show(current + 1);
+  });
+
+  document.addEventListener("keydown", (event) => {
+    if (!box.classList.contains("is-open")) return;
+    if (event.key === "Escape") close();
+    else if (event.key === "ArrowLeft") show(current - 1);
+    else if (event.key === "ArrowRight") show(current + 1);
+  });
+}
