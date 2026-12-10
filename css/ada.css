@@ -1,6 +1,6 @@
 .ada-page {
-  padding-top: calc(var(--header) + clamp(2.5rem, 6vw, 4.5rem));
-  padding-bottom: clamp(4rem, 8vw, 7rem);
+  padding-top: var(--space-page-top);
+  padding-bottom: var(--space-page-bottom);
 }
 
 .ada-intro {
@@ -19,7 +19,7 @@
 .ada-intro h1 {
   margin: 0;
   font-family: var(--font);
-  font-size: clamp(2.8rem, 7vw, 5.8rem);
+  font-size: var(--fs-title);
   font-weight: 400;
   line-height: 0.9;
   text-transform: uppercase;
@@ -343,7 +343,7 @@
   max-width: 22ch;
   margin-bottom: 1rem;
   font-family: var(--font);
-  font-size: clamp(2rem, 5vw, 3.4rem);
+  font-size: var(--fs-heading);
   font-weight: 400;
   line-height: 0.98;
   text-transform: uppercase;

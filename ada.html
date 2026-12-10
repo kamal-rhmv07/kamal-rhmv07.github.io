@@ -8,6 +8,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Press+Start+2P&display=swap" rel="stylesheet">
+  <link rel="icon" type="image/svg+xml" href="images/favicon.svg">
+  <link rel="apple-touch-icon" href="images/apple-touch-icon.png">
   <link rel="stylesheet" href="css/style.css">
   <link rel="stylesheet" href="css/ada.css">
   <script src="js/main.js" defer></script>
@@ -141,8 +143,18 @@
   </main>
 
   <footer class="site-footer">
-    <div class="wrap footer-inner">
-      <p>&copy; <span id="year">2026</span> Kamal Rahimov</p>
+    <div class="wrap">
+      <div class="footer-inner">
+      <div class="footer-brand">
+        <strong>Kamal Rahimov</strong>
+        <span>IT student at ADA University &middot; PC builder &middot; Esports fan</span>
+      </div>
+      <nav class="footer-links" aria-label="Footer">
+        <a href="index.html">Home</a>
+        <a href="about.html">About</a>
+        <a href="projects.html">Projects</a>
+        <a href="ada.html">Play</a>
+      </nav>
       <div class="footer-socials">
         <a class="social-link github-link" href="https://github.com/kamal-rhmv07/kamal-rhmv07.github.io" aria-label="GitHub repository">
           <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" width="22" height="22" aria-hidden="true">
@@ -155,6 +167,8 @@
           </svg>
         </a>
       </div>
+      </div>
+      <p class="footer-bottom">&copy; <span id="year">2026</span> Kamal Rahimov &middot; Built with HTML, CSS &amp; JavaScript</p>
     </div>
   </footer>
 </body>

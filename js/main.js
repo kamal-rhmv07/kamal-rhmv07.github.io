@@ -22,6 +22,29 @@ if (year) {
   year.textContent = String(new Date().getFullYear());
 }
 
+// Fade out before following internal links; new pages fade in via CSS.
+document.addEventListener("click", (event) => {
+  const link = event.target.closest("a[href]");
+  if (!link || event.defaultPrevented || event.button !== 0) return;
+  if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+  if (link.target === "_blank" || link.hasAttribute("download")) return;
+  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+
+  const url = new URL(link.href, location.href);
+  const samePage = url.pathname === location.pathname && url.search === location.search;
+  if (url.protocol !== location.protocol || url.host !== location.host) return;
+  if (samePage) return;
+
+  event.preventDefault();
+  document.body.classList.add("is-leaving");
+  setTimeout(() => { location.href = url.href; }, 250);
+});
+
+// Restore the page when returning through the back/forward cache.
+window.addEventListener("pageshow", (event) => {
+  if (event.persisted) document.body.classList.remove("is-leaving");
+});
+
 const nameElement = document.querySelector(".hero-name");
 const heroPhoto = document.querySelector(".hero-photo");
 const heroMeta = document.querySelector(".hero-meta");
