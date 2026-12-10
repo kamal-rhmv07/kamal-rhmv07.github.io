@@ -15,6 +15,7 @@
   const questGoal = document.querySelector("#quest-goal");
   const roomChecklist = document.querySelector("#room-checklist");
   const roomVisitPanel = document.querySelector("#room-visit-panel");
+  const floorIndicator = document.querySelector("#floor-indicator");
   const actionButton = document.querySelector("#action-button");
   const runButton = document.querySelector("#run-button");
   const gameMessage = document.querySelector("#game-message");
@@ -35,7 +36,7 @@
   const clamp = (value, min, max) => Math.min(Math.max(value, min), max);
   const tileKey = (x, y) => `${x},${y}`;
 
-  // Map construction: the building is one connected floor plan with open doorways.
+  // Floor 1 is the ground-floor map; the upper and lower floors are built below.
   let map = Array.from({ length: MAP_HEIGHT }, () => Array(MAP_WIDTH).fill("floor"));
   for (let x = 0; x < MAP_WIDTH; x += 1) {
     map[0][x] = "wall";
@@ -48,12 +49,11 @@
 
   const topDoors = [
     { start: 8, label: "101", signY: 15 },
-    { start: 27, label: "B011", signY: 15 },
     { start: 45, label: "COMPUTER LAB", signY: 15 }
   ];
   const lowerDoors = [
     { start: 9, label: "LOBBY", signY: 21 },
-    { start: 47, label: "INSTRUCTOR", signY: 21 }
+    { start: 47, label: "HALLWAY", signY: 21 }
   ];
 
   for (let x = 1; x < MAP_WIDTH - 1; x += 1) {
@@ -67,13 +67,7 @@
     map[y][36] = "wall";
     map[y][37] = "wall";
   }
-  for (let y = 22; y < MAP_HEIGHT - 1; y += 1) {
-    for (let x = 19; x <= 38; x += 1) {
-      map[y][x] = "wall";
-    }
-  }
-
-  for (const x of [6, 7, 8, 27, 28, 29, 46, 47, 48]) {
+  for (const x of [6, 7, 8, 46, 47, 48]) {
     map[0][x] = "window";
   }
   for (const y of [6, 7, 27, 28]) {
@@ -107,12 +101,6 @@
   addDecoration({ type: "plant", x: 2, y: 2 });
   addDecoration({ type: "plant", x: 16, y: 13 });
 
-  addDecoration({ type: "workbench", x: 21, y: 4, tileWidth: 3 });
-  addDecoration({ type: "workbench", x: 28, y: 4, tileWidth: 3 });
-  addDecoration({ type: "workbench", x: 21, y: 10, tileWidth: 3 });
-  addDecoration({ type: "workbench", x: 28, y: 10, tileWidth: 3 });
-  addDecoration({ type: "plant", x: 33, y: 2 });
-
   addDecoration({ type: "whiteboard", x: 40, y: 1, width: 96, text: "COMPUTER LAB" });
   for (const y of [4, 9]) {
     for (const x of [39, 44, 49, 54]) {
@@ -125,21 +113,14 @@
   addDecoration({ type: "reception", x: 3, y: 27, tileWidth: 4 });
   addDecoration({ type: "mat", x: 8, y: 34, tileWidth: 3, blocks: false });
   addDecoration({ type: "plant", x: 2, y: 33 });
-  addDecoration({ type: "plant", x: 16, y: 24 });
+  addDecoration({ type: "stairs", x: 10, y: 26, tileWidth: 8, tileHeight: 6, sign: "UP 2 / DOWN -1", blocks: false });
   addDecoration({ type: "bench", x: 21, y: 19, tileWidth: 2 });
   addDecoration({ type: "bench", x: 34, y: 19, tileWidth: 2 });
-  addDecoration({ type: "plant", x: 56, y: 19 });
-
-  addDecoration({ type: "whiteboard", x: 43, y: 24, width: 96, text: "SITE 1101" });
-  addDecoration({ type: "teacherDesk", x: 47, y: 27, tileWidth: 3 });
-  addDecoration({ type: "plant", x: 56, y: 33 });
 
   let rooms = [
     { id: "room101", x1: 1, x2: 17, y1: 1, y2: 15 },
-    { id: "makerspace", x1: 20, x2: 35, y1: 1, y2: 15 },
     { id: "computerLab", x1: 38, x2: 58, y1: 1, y2: 15 },
-    { id: "lobby", x1: 1, x2: 18, y1: 23, y2: 36 },
-    { id: "instructor", x1: 39, x2: 58, y1: 23, y2: 36 }
+    { id: "lobby", x1: 1, x2: 18, y1: 23, y2: 36 }
   ];
 
   let doorways = [
@@ -154,8 +135,131 @@
     rooms,
     doorways,
     width: MAP_WIDTH,
-    height: MAP_HEIGHT
+    height: MAP_HEIGHT,
+    floorLabel: "Floor 1"
   };
+  const buildingScenes = new Set(["buildingB", "buildingB2", "buildingBMinus1"]);
+  const isBuildingScene = () => buildingScenes.has(activeScene);
+  const makeBuildingFloor = (width, height, floorTile = "floor") => {
+    const floorMap = Array.from({ length: height }, () => Array(width).fill(floorTile));
+    for (let x = 0; x < width; x += 1) {
+      floorMap[0][x] = "wall";
+      floorMap[height - 1][x] = "wall";
+    }
+    for (let y = 0; y < height; y += 1) {
+      floorMap[y][0] = "wall";
+      floorMap[y][width - 1] = "wall";
+    }
+    return floorMap;
+  };
+  const addFloorDecoration = (world, decoration) => {
+    world.decorations.push(decoration);
+    if (decoration.blocks !== false) {
+      for (let y = decoration.y; y < decoration.y + (decoration.tileHeight || 1); y += 1) {
+        for (let x = decoration.x; x < decoration.x + (decoration.tileWidth || 1); x += 1) {
+          world.solidTiles.add(tileKey(x, y));
+        }
+      }
+    }
+  };
+  // Floor 2 has separate MakerSpace and instructor rooms off a windowed hall.
+  const floor2Map = makeBuildingFloor(60, 38);
+  const floor2Doors = [
+    { start: 17, label: "B011", signY: 13, y: 15 },
+    { start: 43, label: "INSTRUCTOR", signY: 13, y: 15 }
+  ];
+  for (let x = 1; x < 59; x += 1) {
+    floor2Map[15][x] = floor2Doors.some(({ start }) => x === start || x === start + 1) ? "floor" : "wall";
+  }
+  for (let y = 1; y < 15; y += 1) {
+    floor2Map[y][30] = "wall";
+  }
+  for (const x of [5, 6, 7, 8, 37, 38, 39, 40, 48, 49]) {
+    floor2Map[0][x] = "window";
+  }
+  for (const y of [4, 5, 9, 10, 20, 21, 32, 33]) {
+    floor2Map[y][0] = "window";
+    floor2Map[y][59] = "window";
+  }
+  const floor2 = {
+    map: floor2Map,
+    width: 60,
+    height: 38,
+    solidTiles: new Set(),
+    decorations: [],
+    rooms: [
+      { id: "makerspace", x1: 1, x2: 29, y1: 1, y2: 14 },
+      { id: "instructor", x1: 31, x2: 58, y1: 1, y2: 14 }
+    ],
+    doorways: floor2Doors,
+    floorLabel: "Floor 2"
+  };
+  for (let y = 0; y < floor2Map.length; y += 1) {
+    for (let x = 0; x < floor2Map[y].length; x += 1) {
+      if (floor2Map[y][x] !== "floor") {
+        floor2.solidTiles.add(tileKey(x, y));
+      }
+    }
+  }
+  addFloorDecoration(floor2, { type: "whiteboard", x: 2, y: 1, width: 160, text: "B011 MAKERSPACE" });
+  addFloorDecoration(floor2, { type: "workbench", x: 4, y: 4, tileWidth: 3 });
+  addFloorDecoration(floor2, { type: "workbench", x: 12, y: 4, tileWidth: 3 });
+  addFloorDecoration(floor2, { type: "workbench", x: 4, y: 10, tileWidth: 3 });
+  addFloorDecoration(floor2, { type: "workbench", x: 12, y: 10, tileWidth: 3 });
+  addFloorDecoration(floor2, { type: "plant", x: 26, y: 2 });
+  addFloorDecoration(floor2, { type: "whiteboard", x: 34, y: 1, width: 176, text: "SITE 1101" });
+  addFloorDecoration(floor2, { type: "teacherDesk", x: 43, y: 5, tileWidth: 3 });
+  addFloorDecoration(floor2, { type: "plant", x: 55, y: 11 });
+  addFloorDecoration(floor2, { type: "stairs", x: 10, y: 26, tileWidth: 8, tileHeight: 6, sign: "DOWN: FLOOR 1", blocks: false });
+  addFloorDecoration(floor2, { type: "bench", x: 22, y: 20, tileWidth: 2 });
+  addFloorDecoration(floor2, { type: "bench", x: 35, y: 20, tileWidth: 2 });
+
+  // Floor -1 is an open canteen with a matching staircase landing.
+  const canteenMap = makeBuildingFloor(60, 38, "canteen");
+  for (let x = 1; x < 59; x += 1) {
+    canteenMap[0][x] = "wall";
+  }
+  for (const x of [10, 11]) {
+    canteenMap[canteenMap.length - 1][x] = "floor";
+  }
+  const canteen = {
+    map: canteenMap,
+    width: 60,
+    height: 38,
+    solidTiles: new Set(),
+    decorations: [],
+    rooms: [{ id: "canteen", x1: 1, x2: 58, y1: 1, y2: 36 }],
+    doorways: [],
+    floorLabel: "Floor -1"
+  };
+  for (let y = 0; y < canteenMap.length; y += 1) {
+    for (let x = 0; x < canteenMap[y].length; x += 1) {
+      if (canteenMap[y][x] === "wall") {
+        canteen.solidTiles.add(tileKey(x, y));
+      }
+    }
+  }
+  addFloorDecoration(canteen, { type: "canteenAccentWall", x: 1, y: 1, tileWidth: 25, tileHeight: 2, blocks: false });
+  addFloorDecoration(canteen, { type: "canteenPortraits", x: 29, y: 1, tileWidth: 20, blocks: false });
+  addFloorDecoration(canteen, { type: "canteenStairs", x: 10, y: 26, tileWidth: 8, tileHeight: 6, sign: "UP: FLOOR 1", blocks: false });
+  addFloorDecoration(canteen, { type: "canteenPillar", x: 19, y: 5 });
+  addFloorDecoration(canteen, { type: "canteenPillar", x: 19, y: 14 });
+  addFloorDecoration(canteen, { type: "canteenPillar", x: 19, y: 24 });
+  addFloorDecoration(canteen, { type: "canteenPillar", x: 39, y: 22 });
+  addFloorDecoration(canteen, { type: "canteenSofa", x: 2, y: 11, tileWidth: 5, tileHeight: 2 });
+  addFloorDecoration(canteen, { type: "canteenSofa", x: 2, y: 20, tileWidth: 5, tileHeight: 2 });
+  addFloorDecoration(canteen, { type: "canteenCounter", x: 39, y: 7, tileWidth: 12, tileHeight: 2 });
+  addFloorDecoration(canteen, { type: "canteenVending", x: 54, y: 12, tileWidth: 2, tileHeight: 3 });
+  addFloorDecoration(canteen, { type: "canteenVending", x: 54, y: 17, tileWidth: 2, tileHeight: 3 });
+  addFloorDecoration(canteen, { type: "canteenMenu", x: 45, y: 13, tileWidth: 3, tileHeight: 2 });
+  for (const table of [
+    { x: 23, y: 15 }, { x: 31, y: 15 }, { x: 23, y: 25 }, { x: 31, y: 25 }
+  ]) {
+    addFloorDecoration(canteen, { type: "canteenTable", x: table.x, y: table.y, tileWidth: 4, tileHeight: 2 });
+    addFloorDecoration(canteen, { type: "canteenChair", x: table.x, y: table.y + 2, color: "#b64040" });
+    addFloorDecoration(canteen, { type: "canteenChair", x: table.x + 3, y: table.y + 2, color: "#f1f0e9" });
+  }
+
   let activeScene = "welcome";
   let sceneTransition = null;
   let studentCardShown = false;
@@ -493,17 +597,64 @@
         "Welcome to SITE 1101. Keep learning and building!",
         "I'm glad you made it to the classroom."
       ],
-      x: 51 * TILE + 8,
-      y: 31 * TILE + 14,
+      x: 47 * TILE + 8,
+      y: 8 * TILE + 14,
       facing: "down",
       palette: { H: "#302720", S: "#d4a47f", E: "#171717", T: "#25354a", P: "#1c2837", B: "#111820", G: "#dce8f1" }
     }
   ];
-  const instructor = buildingNpcs.find((npc) => npc.role === "instructor");
+  buildingB.npcs = [buildingNpcs[0], buildingNpcs[3]];
+  floor2.npcs = [buildingNpcs[1], buildingNpcs[2], buildingNpcs[4]];
+  canteen.npcs = [
+    {
+      name: "Cashier",
+      role: "cashier",
+      seated: true,
+      x: 45 * TILE + 8,
+      y: 6 * TILE + 8,
+      facing: "down",
+      dialogueLines: ["What would you like today? The plov is fresh!"],
+      palette: { H: "#49332a", S: "#d5a580", E: "#171717", T: "#31566a", P: "#253746", B: "#17212b" }
+    },
+    ...[
+      {
+        x: 24, y: 19, hair: "#2c2422", shirt: "#a34642",
+        lines: ["This plov is delicious!", "I always come here between classes."]
+      },
+      {
+        x: 35, y: 19, hair: "#ba8148", shirt: "#568268",
+        lines: ["The canteen is a great place to relax.", "I saved room for dessert."]
+      },
+      {
+        x: 24, y: 29, hair: "#34221c", shirt: "#9868a8",
+        lines: ["We have a big exam next week.", "A good lunch helps me focus."]
+      },
+      {
+        x: 35, y: 29, hair: "#1d1b19", shirt: "#c58c3c",
+        lines: ["I like meeting friends here.", "The food counter has something for everyone."]
+      }
+    ].map((student) => ({
+      name: "Student",
+      role: "canteenStudent",
+      seated: true,
+      x: student.x * TILE + 8,
+      y: student.y * TILE + 8,
+      facing: "up",
+      dialogueLines: student.lines,
+      palette: {
+        H: student.hair,
+        S: "#e1b18d",
+        E: "#171717",
+        T: student.shirt,
+        P: "#334156",
+        B: "#17191d"
+      }
+    }))
+  ];
   let buildingBVisited = false;
   const getNpcs = () => {
-    if (activeScene === "buildingB") {
-      return buildingNpcs;
+    if (isBuildingScene()) {
+      return activeWorld.npcs || [];
     }
     if (activeScene === "welcome") {
       return welcomeWorld.npcs;
@@ -538,6 +689,25 @@
       context.fillStyle = "rgb(255 255 255 / 28%)";
       context.fillRect(x + 3, y + 4, 2, 1);
       context.fillRect(x + 10, y + 11, 2, 1);
+    }
+  };
+
+  const drawCanteenFloorTile = (x, y, tileX, tileY) => {
+    const shades = ["#f3f2ed", "#e7e7e2", "#ededeb", "#f7f6f1"];
+    context.fillStyle = shades[(tileX * 5 + tileY * 3) % shades.length];
+    context.fillRect(x, y, TILE, TILE);
+    context.fillStyle = "#d1d2d0";
+    context.fillRect(x, y + TILE - 1, TILE, 1);
+    context.fillRect(x + TILE - 1, y, 1, TILE);
+    if (tileX % 6 === 0) {
+      context.fillStyle = "#7b8083";
+      context.fillRect(x + 2, y, 2, TILE);
+      context.fillStyle = "#aeb2b2";
+      context.fillRect(x + 4, y, 1, TILE);
+    }
+    if ((tileX + tileY) % 4 === 0) {
+      context.fillStyle = "#fff";
+      context.fillRect(x + 7, y + 4, 3, 1);
     }
   };
 
@@ -597,6 +767,8 @@
           drawInteriorGlassTile(x, y);
         } else if (tile === "wall") {
           drawWallTile(x, y);
+        } else if (tile === "canteen") {
+          drawCanteenFloorTile(x, y, tileX, tileY);
         } else {
           drawFloorTile(x, y, tileX, tileY);
         }
@@ -919,6 +1091,211 @@
     context.fillRect(x + 9, y + 1, 1, 2);
   };
 
+  const drawStairs = (item) => {
+    const x = item.x * TILE - camera.x;
+    const y = item.y * TILE - camera.y;
+    const width = item.tileWidth * TILE;
+    const height = item.tileHeight * TILE;
+    context.fillStyle = "rgb(24 31 37 / 22%)";
+    context.fillRect(x + 5, y + height - 7, width - 10, 7);
+    context.fillStyle = "#d9dfe1";
+    context.fillRect(x + 8, y + 11, width - 16, height - 22);
+    for (let step = 0; step < 6; step += 1) {
+      const stepY = y + height - 18 - step * 11;
+      context.fillStyle = "#9c704b";
+      context.fillRect(x + 19, stepY, width - 38, 9);
+      context.fillStyle = "#e0bd8f";
+      context.fillRect(x + 20, stepY + 1, width - 40, 4);
+      context.fillStyle = "#ba9166";
+      context.fillRect(x + 20, stepY + 7, width - 40, 2);
+    }
+    context.fillStyle = "rgb(127 190 204 / 38%)";
+    context.fillRect(x + 8, y + 17, 7, height - 31);
+    context.fillRect(x + width - 15, y + 17, 7, height - 31);
+    context.fillStyle = "#dce5e7";
+    context.fillRect(x + 7, y + 15, 9, 3);
+    context.fillRect(x + width - 16, y + 15, 9, 3);
+    for (let postY = y + 20; postY < y + height - 12; postY += 15) {
+      context.fillStyle = "#89969b";
+      context.fillRect(x + 8, postY, 2, 5);
+      context.fillRect(x + width - 10, postY, 2, 5);
+    }
+
+    const signWidth = Math.min(width - 8, item.sign.length * 8 + 12);
+    const signX = x + (width - signWidth) / 2;
+    context.fillStyle = "#53616a";
+    context.fillRect(signX, y - 4, signWidth, 16);
+    context.fillStyle = "#f5f7f5";
+    context.fillRect(signX + 1, y - 3, signWidth - 2, 14);
+    context.fillStyle = "#263748";
+    context.textAlign = "center";
+    context.textBaseline = "middle";
+    drawGameText(item.sign, signX + signWidth / 2, y + 4);
+  };
+
+  const drawCanteenPillar = (item) => {
+    const x = item.x * TILE - camera.x + 8;
+    const y = item.y * TILE - camera.y + 8;
+    context.fillStyle = "rgb(43 49 53 / 20%)";
+    context.beginPath();
+    context.ellipse(x + 1, y + 7, 11, 6, 0, 0, Math.PI * 2);
+    context.fill();
+    context.fillStyle = "#bfc4c5";
+    context.beginPath();
+    context.ellipse(x, y, 9, 12, 0, 0, Math.PI * 2);
+    context.fill();
+    context.fillStyle = "#fdfdf9";
+    context.beginPath();
+    context.ellipse(x - 2, y - 2, 6, 9, 0, 0, Math.PI * 2);
+    context.fill();
+  };
+
+  const drawCanteenAccentWall = (item) => {
+    const x = item.x * TILE - camera.x;
+    const y = item.y * TILE - camera.y;
+    const width = item.tileWidth * TILE;
+    const height = item.tileHeight * TILE;
+    context.fillStyle = "#d76e34";
+    context.fillRect(x, y, width, height);
+    context.fillStyle = "#ef9a52";
+    context.fillRect(x, y, width, 5);
+    context.fillStyle = "#b6532c";
+    context.fillRect(x, y + height - 5, width, 5);
+    context.fillStyle = "#f4b170";
+    context.fillRect(x + 8, y + 10, width - 16, 2);
+  };
+
+  const drawCanteenPortraits = (item) => {
+    const x = item.x * TILE - camera.x;
+    const y = item.y * TILE - camera.y;
+    for (let index = 0; index < 5; index += 1) {
+      const frameX = x + index * 36;
+      context.fillStyle = "#423f3c";
+      context.fillRect(frameX, y + 3, 26, 34);
+      context.fillStyle = "#f6f5ef";
+      context.fillRect(frameX + 2, y + 5, 22, 30);
+      context.fillStyle = "#25292d";
+      context.fillRect(frameX + 5, y + 8, 16, 23);
+      context.fillStyle = "#e8e8e1";
+      context.fillRect(frameX + 8, y + 11, 10, 9);
+      context.fillStyle = "#353a40";
+      context.fillRect(frameX + 6, y + 23, 14, 6);
+      context.fillStyle = "#fff";
+      context.fillRect(frameX + 10, y + 12, 2, 2);
+      context.fillRect(frameX + 15, y + 12, 2, 2);
+    }
+  };
+
+  const drawCanteenSofa = (item) => {
+    const x = item.x * TILE - camera.x;
+    const y = item.y * TILE - camera.y;
+    const width = item.tileWidth * TILE;
+    const height = item.tileHeight * TILE;
+    context.fillStyle = "#743337";
+    context.fillRect(x + 2, y + 7, width - 4, height - 5);
+    context.fillStyle = "#b74b4d";
+    context.fillRect(x + 4, y + 2, width - 8, height - 7);
+    context.fillStyle = "#d47770";
+    context.fillRect(x + 8, y + 4, width - 16, 5);
+    context.fillStyle = "#492b2d";
+    context.fillRect(x + 6, y + height - 3, 4, 3);
+    context.fillRect(x + width - 10, y + height - 3, 4, 3);
+  };
+
+  const drawCanteenCounter = (item) => {
+    const x = item.x * TILE - camera.x;
+    const y = item.y * TILE - camera.y;
+    const width = item.tileWidth * TILE;
+    const height = item.tileHeight * TILE;
+    context.fillStyle = "#7a6652";
+    context.fillRect(x, y + 5, width, height - 3);
+    context.fillStyle = "#e8e7df";
+    context.fillRect(x, y + 2, width, 6);
+    context.fillStyle = "#b8b7b0";
+    context.fillRect(x + 2, y + 8, width - 4, 2);
+    for (let tray = 0; tray < 4; tray += 1) {
+      context.fillStyle = "#9da5a5";
+      context.fillRect(x + 13 + tray * 36, y - 2, 25, 5);
+      context.fillStyle = tray % 2 === 0 ? "#d9c99c" : "#c8d3d5";
+      context.fillRect(x + 16 + tray * 36, y - 1, 19, 2);
+    }
+    context.fillStyle = "#252f35";
+    context.fillRect(x + width - 24, y - 9, 13, 9);
+    context.fillStyle = "#8fc7ce";
+    context.fillRect(x + width - 22, y - 7, 9, 5);
+  };
+
+  const drawCanteenVending = (item) => {
+    const x = item.x * TILE - camera.x;
+    const y = item.y * TILE - camera.y;
+    const width = item.tileWidth * TILE;
+    const height = item.tileHeight * TILE;
+    context.fillStyle = "#39464d";
+    context.fillRect(x + 2, y, width - 4, height);
+    context.fillStyle = "#a7c8ca";
+    context.fillRect(x + 5, y + 3, width - 10, height - 13);
+    for (let row = 0; row < 3; row += 1) {
+      for (let column = 0; column < 2; column += 1) {
+        context.fillStyle = ["#dfb858", "#db6d59", "#73a9a0", "#decfc0", "#9d83aa", "#d9a85d"][row * 2 + column];
+        context.fillRect(x + 7 + column * 10, y + 5 + row * 9, 6, 6);
+      }
+    }
+    context.fillStyle = "#d3d8d6";
+    context.fillRect(x + width - 8, y + height - 8, 4, 5);
+    context.fillStyle = "#20282d";
+    context.fillRect(x + 6, y + height - 7, width - 12, 4);
+  };
+
+  const drawCanteenMenu = (item) => {
+    const x = item.x * TILE - camera.x;
+    const y = item.y * TILE - camera.y;
+    const width = item.tileWidth * TILE;
+    context.fillStyle = "#725035";
+    context.fillRect(x + 5, y + 30, 4, 18);
+    context.fillRect(x + width - 9, y + 30, 4, 18);
+    context.fillStyle = "#573e2e";
+    context.fillRect(x, y, width, 33);
+    context.fillStyle = "#182626";
+    context.fillRect(x + 3, y + 3, width - 6, 27);
+    context.fillStyle = "#f5ebc7";
+    context.textAlign = "center";
+    context.textBaseline = "top";
+    drawGameText("MENU", x + width / 2, y + 7);
+    context.fillRect(x + 13, y + 20, width - 26, 1);
+  };
+
+  const drawCanteenTable = (item) => {
+    const x = item.x * TILE - camera.x;
+    const y = item.y * TILE - camera.y;
+    const width = item.tileWidth * TILE;
+    const height = item.tileHeight * TILE;
+    context.fillStyle = "#68462d";
+    context.fillRect(x + 7, y + 12, width - 14, height - 9);
+    context.fillStyle = "#a87343";
+    context.fillRect(x + 2, y + 5, width - 4, height - 10);
+    context.fillStyle = "#d6a86e";
+    context.fillRect(x + 5, y + 7, width - 10, 2);
+    context.fillStyle = "#eee8dc";
+    context.fillRect(x + width / 2 - 8, y + 13, 16, 5);
+    context.fillStyle = "#b84242";
+    context.fillRect(x + width / 2 - 3, y + 11, 6, 4);
+  };
+
+  const drawCanteenChair = (item) => {
+    const x = item.x * TILE - camera.x;
+    const y = item.y * TILE - camera.y;
+    const color = item.color || "#b64040";
+    context.fillStyle = "#575a5c";
+    context.fillRect(x + 3, y + 3, 10, 11);
+    context.fillStyle = color;
+    context.fillRect(x + 2, y + 2, 12, 7);
+    context.fillStyle = "#fff";
+    context.fillRect(x + 4, y + 4, 8, 1);
+    context.fillStyle = "#464b4d";
+    context.fillRect(x + 4, y + 14, 2, 2);
+    context.fillRect(x + 10, y + 14, 2, 2);
+  };
+
   const decorationDrawers = {
     desk: drawDesk,
     computer: drawComputer,
@@ -937,7 +1314,18 @@
     welcomeInteriorDesk: drawInteriorDesk,
     welcomeInteriorDoor: drawInteriorDoor,
     welcomeInteriorScreen: drawInteriorScreen,
-    welcomeInteriorCooler: drawInteriorCooler
+    welcomeInteriorCooler: drawInteriorCooler,
+    stairs: drawStairs,
+    canteenStairs: drawStairs,
+    canteenAccentWall: drawCanteenAccentWall,
+    canteenPortraits: drawCanteenPortraits,
+    canteenPillar: drawCanteenPillar,
+    canteenSofa: drawCanteenSofa,
+    canteenCounter: drawCanteenCounter,
+    canteenVending: drawCanteenVending,
+    canteenMenu: drawCanteenMenu,
+    canteenTable: drawCanteenTable,
+    canteenChair: drawCanteenChair
   };
 
   const drawDecorations = () => {
@@ -1522,9 +1910,9 @@
 
   const draw = (now) => {
     context.clearRect(0, 0, VIEW_WIDTH, VIEW_HEIGHT);
-    if (activeScene === "buildingB" || activeScene === "welcomeInterior") {
+    if (isBuildingScene() || activeScene === "welcomeInterior") {
       drawMap();
-      if (activeScene === "buildingB") {
+      if (isBuildingScene()) {
         doorways.forEach(drawDoorway);
       }
       drawDecorations();
@@ -1562,8 +1950,8 @@
       const tileX = Math.floor(sampleX / TILE);
       const tileY = Math.floor(sampleY / TILE);
       const tile = map[tileY]?.[tileX];
-      if (activeScene === "buildingB" || activeScene === "welcomeInterior") {
-        return tile !== "floor" || solidTiles.has(tileKey(tileX, tileY));
+      if (isBuildingScene() || activeScene === "welcomeInterior") {
+        return (tile !== "floor" && tile !== "canteen") || solidTiles.has(tileKey(tileX, tileY));
       }
       if (activeScene === "welcome" && !gateUnlocked && tileX >= 16 && tileX <= 22 && tileY === 8) {
         return true;
@@ -1716,17 +2104,23 @@
 
   const activateWorld = (sceneName, x, y, facing) => {
     activeScene = sceneName;
-    if (sceneName === "buildingB") {
+    if (isBuildingScene()) {
       buildingBVisited = true;
       roomVisitPanel.hidden = false;
-      activeWorld = buildingB;
-      map = buildingB.map;
-      solidTiles = buildingB.solidTiles;
-      decorations = buildingB.decorations;
-      rooms = buildingB.rooms;
-      doorways = buildingB.doorways;
-      MAP_WIDTH = buildingB.width;
-      MAP_HEIGHT = buildingB.height;
+      activeWorld = sceneName === "buildingB"
+        ? buildingB
+        : sceneName === "buildingB2"
+          ? floor2
+          : canteen;
+      map = activeWorld.map;
+      solidTiles = activeWorld.solidTiles;
+      decorations = activeWorld.decorations;
+      rooms = activeWorld.rooms;
+      doorways = activeWorld.doorways;
+      MAP_WIDTH = activeWorld.width;
+      MAP_HEIGHT = activeWorld.height;
+      floorIndicator.textContent = activeWorld.floorLabel;
+      floorIndicator.hidden = false;
       questGoal.textContent = questComplete ? "Found Mr. Shahaliyev" : "Find Mr. Shahaliyev";
     } else {
       activeWorld = sceneWorlds[sceneName];
@@ -1735,6 +2129,7 @@
       decorations = activeWorld.decorations || [];
       rooms = [];
       doorways = [];
+      floorIndicator.hidden = true;
       MAP_WIDTH = activeWorld.width;
       MAP_HEIGHT = activeWorld.height;
       questGoal.textContent = questComplete
@@ -1798,7 +2193,7 @@
     }
   };
 
-  const updateSceneDoors = () => {
+  const updateSceneDoors = (previousY) => {
     if (activeScene === "welcome") {
       if (player.y < 2 * TILE && gateUnlocked) {
         beginTransition("campus", 31 * TILE + 8, 2 * TILE + 8, "down");
@@ -1813,13 +2208,30 @@
       }
     } else if (activeScene === "welcomeInterior" && player.x < 1.5 * TILE && player.y >= 9 * TILE && player.y <= 13 * TILE) {
       beginTransition("welcome", 26 * TILE + 8, 13 * TILE + 8, "right");
-    } else if (activeScene === "buildingB" && player.y > (MAP_HEIGHT - 1.5) * TILE && player.x >= 8 * TILE && player.x <= 12 * TILE) {
-      beginTransition("campus", 44 * TILE + 8, 23 * TILE + 8, "down");
+    } else if (isBuildingScene()) {
+      const onStaircase = player.x >= 10 * TILE && player.x <= 18 * TILE;
+      const crossedTopStep = previousY >= 27 * TILE && player.y < 27 * TILE;
+      const crossedBottomStep = previousY <= 31 * TILE && player.y > 31 * TILE;
+      if (onStaircase && activeScene === "buildingB" && player.facing === "up" && crossedTopStep &&
+        player.y >= 26 * TILE) {
+        beginTransition("buildingB2", 14 * TILE, 30 * TILE, "down");
+      } else if (onStaircase && activeScene === "buildingB" && player.facing === "down" && crossedBottomStep &&
+        player.y <= 33 * TILE) {
+        beginTransition("buildingBMinus1", 14 * TILE, 30 * TILE, "up");
+      } else if (onStaircase && activeScene === "buildingB2" && player.facing === "down" && crossedBottomStep &&
+        player.y <= 33 * TILE) {
+        beginTransition("buildingB", 14 * TILE, 27 * TILE, "up");
+      } else if (onStaircase && activeScene === "buildingBMinus1" && player.facing === "up" && crossedTopStep &&
+        player.y >= 26 * TILE) {
+        beginTransition("buildingB", 14 * TILE, 30 * TILE, "down");
+      } else if (activeScene === "buildingB" && player.y > (MAP_HEIGHT - 1.5) * TILE && player.x >= 8 * TILE && player.x <= 12 * TILE) {
+        beginTransition("campus", 44 * TILE + 8, 23 * TILE + 8, "down");
+      }
     }
   };
 
   const updateRoomChecklist = () => {
-    if (activeScene !== "buildingB") {
+    if (!isBuildingScene()) {
       return;
     }
     const tileX = Math.floor(player.x / TILE);
@@ -1831,12 +2243,16 @@
       if (!visitedRooms.has(room.id)) {
         visitedRooms.add(room.id);
         const item = roomChecklist.querySelector(`[data-room="${room.id}"]`);
-        item.classList.add("is-visited");
-        item.querySelector(".room-check").textContent = "✓";
+        if (item) {
+          item.classList.add("is-visited");
+          item.querySelector(".room-check").textContent = "✓";
+        }
       }
     });
 
-    if (!questComplete && Math.hypot(player.x - instructor.x, player.y - instructor.y) < TILE * 2) {
+    const currentInstructor = (activeWorld.npcs || []).find((npc) => npc.role === "instructor");
+    if (!questComplete && currentInstructor &&
+      Math.hypot(player.x - currentInstructor.x, player.y - currentInstructor.y) < TILE * 2) {
       questComplete = true;
       questGoal.textContent = "Found Mr. Shahaliyev";
       questGoal.classList.add("is-complete");
@@ -1874,6 +2290,7 @@
       player.moving = false;
       return;
     }
+    const previousY = player.y;
     const left = pressedKeys.has("left") ? 1 : 0;
     const right = pressedKeys.has("right") ? 1 : 0;
     const up = pressedKeys.has("up") ? 1 : 0;
@@ -1909,7 +2326,7 @@
 
     updateRoomChecklist();
     updateNPCs(deltaTime);
-    updateSceneDoors();
+    updateSceneDoors(previousY);
   };
 
   // Movement bindings are shared by keyboard and the touch D-pad.

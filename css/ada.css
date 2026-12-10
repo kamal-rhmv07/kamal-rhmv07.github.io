@@ -161,6 +161,25 @@
   outline-offset: -3px;
 }
 
+.floor-indicator {
+  position: absolute;
+  z-index: 1;
+  top: 0.6rem;
+  right: 0.6rem;
+  padding: 0.45rem 0.55rem;
+  border: 1px solid #dce8f1;
+  color: #fff;
+  background: rgb(5 9 13 / 88%);
+  font-family: "Press Start 2P", monospace;
+  font-size: 8px;
+  line-height: 1.8;
+  pointer-events: none;
+}
+
+.floor-indicator[hidden] {
+  display: none;
+}
+
 .game-footer {
   display: flex;
   align-items: center;
