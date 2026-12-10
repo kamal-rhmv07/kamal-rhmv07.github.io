@@ -317,3 +317,22 @@ if (nyPhotos.length) {
     else if (event.key === "ArrowRight") show(current + 1);
   });
 }
+
+// Back-to-top button (not on the game page).
+if (!document.querySelector(".ada-intro")) {
+  const toTop = document.createElement("button");
+  toTop.className = "back-to-top";
+  toTop.type = "button";
+  toTop.setAttribute("aria-label", "Back to top");
+  toTop.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  document.body.appendChild(toTop);
+
+  const updateToTop = () => toTop.classList.toggle("is-visible", window.scrollY > 400);
+  window.addEventListener("scroll", updateToTop, { passive: true });
+  updateToTop();
+
+  toTop.addEventListener("click", () => {
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    window.scrollTo({ top: 0, behavior: reduce ? "auto" : "smooth" });
+  });
+}
