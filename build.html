@@ -21,6 +21,9 @@
   <link rel="stylesheet" href="css/style.css">
   <link rel="stylesheet" href="css/build.css">
   <script src="js/main.js" defer></script>
+  <script src="js/build-art.js" defer></script>
+  <script src="js/build-cables.js" defer></script>
+  <script src="js/build-bench.js" defer></script>
   <script src="js/build.js" defer></script>
 </head>
 <body>
@@ -43,51 +46,73 @@
   <main class="build-page wrap">
     <header class="build-intro">
       <p class="build-eyebrow">Build Kamal's PC</p>
-      <h1>My dream white build. Install every part to unlock my story.</h1>
+      <h1>Think you can build a PC? Install every part to boot it up.</h1>
     </header>
 
     <section class="build-game" aria-label="Interactive PC builder">
       <div class="build-progress">
         <div class="progress-copy">
           <p id="progress-label" aria-live="polite">Parts installed: 0 / 6</p>
-          <progress id="part-progress" max="6" value="0" aria-label="Parts installed">0 of 6</progress>
+          <progress id="part-progress" max="6" value="0" aria-label="Build progress">0 of 6</progress>
         </div>
-        <p class="build-instructions">Drag each part to its slot, or tap a part and then a slot.</p>
+        <ol class="build-steps" id="build-steps" aria-label="Build steps">
+          <li class="is-current" data-step="parts">Parts</li>
+          <li data-step="cables">Cables</li>
+          <li data-step="bios">BIOS</li>
+          <li data-step="bench">Benchmark</li>
+        </ol>
+        <p class="build-timer" id="build-timer">Time 0:00</p>
+        <p class="build-instructions" id="build-instructions">Drag each part to its slot, or tap a part and then a slot.</p>
       </div>
 
       <div class="build-layout">
         <div class="build-board-column">
-          <section class="motherboard-card" aria-labelledby="board-title">
+          <section class="motherboard-card" id="board-card" aria-labelledby="board-title">
             <header class="board-heading">
               <p class="board-kicker">Motherboard</p>
               <h2 id="board-title">ASUS ROG Crosshair X870E Glacial</h2>
             </header>
-            <div class="motherboard" id="motherboard" role="group" aria-label="ASUS ROG Crosshair X870E Glacial motherboard with six installation slots">
-              <button class="board-slot slot-cpu" type="button" data-slot="cpu" aria-label="CPU socket (AM5), empty">
-                <span class="slot-label">CPU socket (AM5)</span>
-                <span class="slot-visual"><span class="slot-value">EMPTY</span></span>
+            <div class="board-stage" id="motherboard" role="group" aria-label="ASUS ROG Crosshair X870E Glacial motherboard with installation slots">
+              <button class="board-slot slot-cpu" type="button" data-slot="cpu" aria-label="CPU socket (AM5), empty" title="CPU socket (AM5)">
+                <span class="slot-art"></span>
+                <span class="paste-dot" aria-hidden="true"></span>
+                <span class="paste-prompt" aria-hidden="true">Hold to apply paste</span>
               </button>
-              <button class="board-slot slot-ram" type="button" data-slot="ram" aria-label="RAM slots, empty">
-                <span class="slot-label">RAM slots</span>
-                <span class="slot-visual"><span class="slot-value">EMPTY</span></span>
+              <button class="board-slot slot-cooler" type="button" data-slot="cooler" aria-label="CPU cooler mount, empty" title="CPU cooler mount">
+                <span class="slot-art"></span>
               </button>
-              <button class="board-slot slot-gpu" type="button" data-slot="gpu" aria-label="GPU (PCIe) slot, empty">
-                <span class="slot-label">GPU (PCIe) slot</span>
-                <span class="slot-visual"><span class="slot-value">EMPTY</span></span>
+              <button class="board-slot slot-ram" type="button" data-slot="ram" aria-label="RAM slots, empty" title="RAM slots">
+                <span class="slot-art"></span>
               </button>
-              <button class="board-slot slot-ssd" type="button" data-slot="ssd" aria-label="M.2 SSD slot, empty">
-                <span class="slot-label">M.2 SSD slot</span>
-                <span class="slot-visual"><span class="slot-value">EMPTY</span></span>
+              <button class="board-slot slot-gpu" type="button" data-slot="gpu" aria-label="GPU (PCIe) slot, empty" title="GPU (PCIe) slot">
+                <span class="slot-art"></span>
               </button>
-              <button class="board-slot slot-cooler" type="button" data-slot="cooler" aria-label="CPU cooler mount, empty">
-                <span class="slot-label">CPU cooler mount</span>
-                <span class="slot-visual"><span class="slot-value">EMPTY</span></span>
-              </button>
-              <button class="board-slot slot-psu" type="button" data-slot="psu" aria-label="PSU bay, empty">
-                <span class="slot-label">PSU bay</span>
-                <span class="slot-visual"><span class="slot-value">EMPTY</span></span>
+              <button class="board-slot slot-ssd" type="button" data-slot="ssd" aria-label="M.2 SSD slot, empty" title="M.2 SSD slot">
+                <span class="slot-art"></span>
               </button>
             </div>
+            <button class="board-slot slot-psu" type="button" data-slot="psu" aria-label="PSU bay, empty">
+              <span class="slot-label">PSU bay</span>
+              <span class="slot-art"></span>
+            </button>
+            <div class="paste-tools" id="paste-tools" hidden>
+              <p id="paste-hint">Thermal paste: press and hold on the CPU for about one second.</p>
+              <button class="paste-wipe" id="paste-wipe" type="button" hidden>Wipe paste and retry</button>
+            </div>
+          </section>
+
+          <section class="cable-card" id="cable-card" aria-labelledby="cable-title" hidden>
+            <header class="board-heading">
+              <p class="board-kicker">Cable management</p>
+              <h2 id="cable-title">Connect the PSU cables</h2>
+            </header>
+            <div class="cable-stage" id="cable-stage"></div>
+            <ul class="cable-status" id="cable-status" aria-live="polite">
+              <li data-cable="atx">24-pin ATX → motherboard</li>
+              <li data-cable="eps">8-pin CPU (EPS) → motherboard</li>
+              <li data-cable="gpu">GPU power → graphics card</li>
+            </ul>
+            <p class="cable-done" id="cable-done" hidden>Clean cable management ✓</p>
           </section>
 
           <button class="power-button" id="power-on" type="button" hidden>Power on</button>
@@ -102,45 +127,52 @@
           <h2 id="parts-title">Choose your parts</h2>
           <div class="part-list" id="part-list">
             <button class="part-card" type="button" draggable="true" data-part="cpu" aria-pressed="false">
+              <span class="part-art"></span>
               <span class="part-kind">CPU</span>
               <span class="part-name">AMD Ryzen 7 9850X3D</span>
               <span class="part-spec">8 cores · 3D V-Cache</span>
               <span class="part-state">Available</span>
             </button>
             <button class="part-card" type="button" draggable="true" data-part="gpu" aria-pressed="false">
+              <span class="part-art"></span>
               <span class="part-kind">GPU</span>
               <span class="part-name">ASUS ROG Astral GeForce RTX 5090 OC White</span>
               <span class="part-spec">32 GB GDDR7</span>
               <span class="part-state">Available</span>
             </button>
             <button class="part-card" type="button" draggable="true" data-part="ram" aria-pressed="false">
+              <span class="part-art"></span>
               <span class="part-kind">RAM</span>
               <span class="part-name">G.Skill Trident Z5 Royal Neo Silver</span>
               <span class="part-spec">DDR5 · 2x32 GB · CL28</span>
               <span class="part-state">Available</span>
             </button>
             <button class="part-card" type="button" draggable="true" data-part="ssd" aria-pressed="false">
+              <span class="part-art"></span>
               <span class="part-kind">SSD</span>
               <span class="part-name">2x Samsung 9100 PRO 2 TB</span>
               <span class="part-spec">PCIe 5.0 NVMe</span>
               <span class="part-state">Available</span>
             </button>
             <button class="part-card" type="button" draggable="true" data-part="cooler" aria-pressed="false">
+              <span class="part-art"></span>
               <span class="part-kind">CPU Cooler</span>
               <span class="part-name">360 mm AIO Liquid Cooler (White)</span>
               <span class="part-spec">White build</span>
               <span class="part-state">Available</span>
             </button>
             <button class="part-card" type="button" draggable="true" data-part="psu" aria-pressed="false">
+              <span class="part-art"></span>
               <span class="part-kind">Power Supply</span>
               <span class="part-name">1200 W 80+ Platinum PSU (White)</span>
               <span class="part-spec">Fully modular</span>
               <span class="part-state">Available</span>
             </button>
             <button class="part-card part-card-decoy" type="button" draggable="true" data-part="intel" aria-pressed="false">
+              <span class="part-art"></span>
               <span class="part-kind">Decoy</span>
-              <span class="part-name">Intel Core i9 CPU</span>
-              <span class="part-spec">Definitely not for this build</span>
+              <span class="part-name">Intel Core i9-14900K</span>
+              <span class="part-spec">24 cores · LGA 1700</span>
               <span class="part-state">Available</span>
             </button>
           </div>
@@ -152,16 +184,58 @@
 
   <dialog class="intel-dialog" id="intel-dialog" aria-labelledby="intel-message">
     <p class="dialog-eyebrow">Compatibility error</p>
-    <h2 id="intel-message">Intel for gaming in 2026? Seriously? 💀 This is an AM5 board.</h2>
+    <h2 id="intel-message">Intel Core i9-14900K for gaming in 2026? Seriously? 💀 This is an AM5 board.</h2>
     <button class="dialog-button" id="intel-dismiss" type="button">Got it</button>
   </dialog>
 
   <dialog class="boot-dialog" id="boot-dialog" aria-labelledby="boot-title">
     <div class="boot-content">
-      <p class="boot-eyebrow">ASUS UEFI BIOS</p>
+      <p class="boot-eyebrow" id="boot-eyebrow">ASUS UEFI BIOS</p>
       <h2 id="boot-title">System initialization</h2>
       <div class="boot-log" id="boot-log" aria-live="polite" aria-atomic="false"></div>
+
+      <section class="bios" id="bios" aria-label="BIOS setup" hidden>
+        <div class="bios-frame">
+          <p class="bios-title">UEFI BIOS Utility · EZ Mode</p>
+          <dl class="bios-info">
+            <div><dt>CPU</dt><dd>AMD Ryzen 7 9850X3D</dd></div>
+            <div><dt>Memory</dt><dd id="bios-memory">64 GB DDR5 @ 4800 MT/s</dd></div>
+            <div><dt>Storage</dt><dd>2x Samsung 9100 PRO 2 TB</dd></div>
+          </dl>
+          <div class="bios-menu">
+            <button class="bios-row" id="bios-expo" type="button">EXPO Profile: <span id="bios-expo-value">Disabled</span></button>
+            <button class="bios-row" id="bios-save" type="button">Save &amp; Exit</button>
+          </div>
+          <p class="bios-tip" id="bios-tip">Tip: your RAM isn't running at full speed!</p>
+          <p class="bios-keys">↑ ↓ Select · Enter / click: Change or confirm</p>
+        </div>
+      </section>
+
+      <section class="bench" id="bench" aria-label="Benchmark" hidden>
+        <div class="bench-head"><span>KR BENCH · SYSTEM TEST</span><span id="bench-fps">0 FPS</span></div>
+        <canvas id="bench-canvas" width="640" height="320" aria-label="Benchmark animation"></canvas>
+        <div class="bench-progress-row">
+          <span id="bench-stage">Preparing…</span>
+          <progress id="bench-progress" max="100" value="0" aria-label="Benchmark progress">0%</progress>
+        </div>
+        <div class="bench-bars">
+          <div class="bench-bar-row"><span>CPU</span><div class="bench-bar"><i id="bench-cpu-bar"></i></div><b id="bench-cpu-score">0</b></div>
+          <div class="bench-bar-row"><span>GPU</span><div class="bench-bar"><i id="bench-gpu-bar"></i></div><b id="bench-gpu-score">0</b></div>
+        </div>
+        <div class="bench-final" id="bench-final" hidden>
+          <p class="bench-final-label">Final score</p>
+          <p class="bench-final-score" id="bench-score">0</p>
+          <p class="bench-note" id="bench-note"></p>
+          <ul class="bench-parts" id="bench-parts"></ul>
+          <button class="dialog-button" id="bench-continue" type="button">Continue</button>
+        </div>
+      </section>
+
       <section class="boot-complete" id="boot-complete" hidden>
+        <div class="build-result">
+          <p class="result-rating" id="result-rating">Solid build</p>
+          <p class="result-stats" id="result-stats"></p>
+        </div>
         <p class="boot-success">System ready. Welcome to Kamal's PC.</p>
         <h3>KAMAL RAHIMOV</h3>
         <div class="boot-links">
