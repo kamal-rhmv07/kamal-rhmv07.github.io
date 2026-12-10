@@ -5,13 +5,16 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Projects · Kamal Rahimov</title>
   <meta name="description" content="Projects by Kamal Rahimov.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="css/style.css">
   <script src="js/main.js" defer></script>
 </head>
 <body>
   <header class="site-header">
     <div class="wrap header-inner">
-      <a class="brand" href="index.html">Kamal Rahimov</a>
+      <a class="brand" href="index.html" aria-label="Kamal Rahimov home">KR</a>
       <button class="menu-toggle" type="button" aria-expanded="false" aria-controls="site-nav">
         Menu
       </button>
@@ -23,26 +26,73 @@
     </div>
   </header>
 
-  <main class="page wrap">
-    <h1>Projects</h1>
-    <p class="lead">
-      Replace these cards with projects you have built. You can delete a card or copy one to add another.
-    </p>
+  <main class="projects-page wrap">
+    <header class="projects-intro">
+      <p class="projects-eyebrow">Course Projects</p>
+      <h1 class="projects-title">SITE 1101 · ADA University</h1>
+      <p class="projects-lead">Team projects from the SITE 1101 course, completed with Team 52.</p>
+    </header>
 
-    <ul class="cards">
-      <li class="card">
-        <h2>Project title</h2>
-        <p>Write one or two sentences about what this project does and which tools you used.</p>
-      </li>
-      <li class="card">
-        <h2>Project title</h2>
-        <p>Write one or two sentences about what this project does and which tools you used.</p>
-      </li>
-      <li class="card">
-        <h2>Project title</h2>
-        <p>Write one or two sentences about what this project does and which tools you used.</p>
-      </li>
-    </ul>
+    <div class="project-list">
+      <section class="project-block reveal-up" aria-labelledby="project-title-01">
+        <figure class="project-media">
+          <img src="images/logicgates.jpg" alt="Logic Gates: How Does Hardware Work?">
+        </figure>
+        <div class="project-copy">
+          <p class="project-number">01</p>
+          <p class="project-label">SITE 1101 · PROJECT 1</p>
+          <h2 id="project-title-01">Logic Gates: How Does Hardware Work?</h2>
+          <p class="project-role">Role: <span>Team 52</span></p>
+          <p class="project-description">Our SITE 1101 team built NOT, AND, and OR gates with transistors, buttons, resistors, and LEDs.</p>
+          <ul class="project-tags" aria-label="Project topics">
+            <li>Digital Logic</li>
+            <li>Breadboard Circuits</li>
+            <li>Transistors</li>
+          </ul>
+          <a class="project-video" href="https://youtu.be/lelaRFcTMDw" target="_blank" rel="noopener noreferrer">Watch video <span aria-hidden="true">→</span></a>
+        </div>
+      </section>
+
+      <section class="project-block reveal-up" aria-labelledby="project-title-02">
+        <figure class="project-media">
+          <img src="images/hourofai.jpg" alt="Hour of AI (Hour of Code)">
+        </figure>
+        <div class="project-copy">
+          <p class="project-number">02</p>
+          <p class="project-label">SITE 1101 · PROJECT 2</p>
+          <h2 id="project-title-02">Hour of AI (Hour of Code)</h2>
+          <p class="project-role">Role: <span>Team 52</span></p>
+          <p class="project-description">Our team organized an Hour of AI event at Baku European Lyceum for 28 participants, teaching them the basics of algorithms with Microsoft MakeCode.</p>
+          <p class="project-contribution"><strong>My part:</strong> I prepared the teaching materials, including the presentation and the printed certificates, and gave a speech about ADA University during the lesson.</p>
+          <ul class="project-tags" aria-label="Project topics">
+            <li>Teaching</li>
+            <li>Public Speaking</li>
+            <li>MakeCode</li>
+          </ul>
+          <a class="project-video" href="https://youtu.be/2Zor5TTLx20" target="_blank" rel="noopener noreferrer">Watch video <span aria-hidden="true">→</span></a>
+        </div>
+      </section>
+
+      <section class="project-block reveal-up" aria-labelledby="project-title-03">
+        <figure class="project-media">
+          <img src="images/robotics.jpg" alt="Robotics: Line-Following EV3 Robot">
+        </figure>
+        <div class="project-copy">
+          <p class="project-number">03</p>
+          <p class="project-label">SITE 1101 · PROJECT 3</p>
+          <h2 id="project-title-03">Robotics: Line-Following EV3 Robot</h2>
+          <p class="project-role">Role: <span>Team 52</span></p>
+          <p class="project-description">Our team programmed a LEGO Mindstorms EV3 robot to follow a black line.</p>
+          <p class="project-contribution"><strong>My part:</strong> I wrote the MakeCode JavaScript code, tuned the values in the lab to get the desired result, and explained the code in the video.</p>
+          <ul class="project-tags" aria-label="Project topics">
+            <li>MakeCode JavaScript</li>
+            <li>LEGO EV3</li>
+            <li>Testing &amp; Tuning</li>
+          </ul>
+          <a class="project-video" href="https://youtu.be/8MFFQLI0C-A" target="_blank" rel="noopener noreferrer">Watch video <span aria-hidden="true">→</span></a>
+        </div>
+      </section>
+    </div>
   </main>
 
   <footer class="site-footer">

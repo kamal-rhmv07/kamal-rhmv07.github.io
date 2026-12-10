@@ -465,7 +465,7 @@ main {
   line-height: 0.82;
 }
 
-.about-title-letter {
+.page-title-letter {
   display: inline-block;
   opacity: 0;
   filter: blur(5px);
@@ -473,12 +473,179 @@ main {
   animation: name-reveal 500ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 
-.about-title-space {
-  width: 0.22em;
-  animation: none;
-  opacity: 1;
-  filter: none;
-  transform: none;
+.page-title-word {
+  display: inline-block;
+  white-space: nowrap;
+}
+
+.projects-page {
+  padding-top: calc(var(--header) + clamp(3rem, 8vh, 6rem));
+  padding-bottom: clamp(5rem, 10vw, 9rem);
+}
+
+.projects-intro {
+  margin-bottom: clamp(4rem, 8vw, 7rem);
+}
+
+.projects-eyebrow,
+.project-label {
+  margin-bottom: 0.8rem;
+  color: var(--accent);
+  font-size: 0.75rem;
+  font-weight: 800;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+}
+
+.projects-title {
+  max-width: 1120px;
+  margin: 0;
+  color: var(--white);
+  font-family: var(--font);
+  font-size: clamp(3.5rem, 8.5vw, 8rem);
+  font-weight: 400;
+  letter-spacing: -0.02em;
+  line-height: 0.9;
+}
+
+.projects-lead {
+  max-width: 740px;
+  margin: 1.5rem 0 0;
+  color: #bcbcbc;
+  font-size: clamp(1rem, 1.5vw, 1.2rem);
+  line-height: 1.75;
+}
+
+.project-list {
+  display: grid;
+  gap: clamp(5rem, 10vw, 9rem);
+}
+
+.project-block {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: center;
+  gap: clamp(2rem, 6vw, 6rem);
+  min-width: 0;
+}
+
+.project-media {
+  grid-column: 1;
+  grid-row: 1;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  margin: 0;
+  overflow: hidden;
+  border: 1px solid #4a4a4a;
+  background: #090909;
+}
+
+.project-media img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.project-copy {
+  grid-column: 2;
+  grid-row: 1;
+  min-width: 0;
+}
+
+.project-block:nth-child(even) .project-media {
+  grid-column: 2;
+}
+
+.project-block:nth-child(even) .project-copy {
+  grid-column: 1;
+}
+
+.project-number {
+  margin: 0 0 0.75rem;
+  color: var(--white);
+  font-family: var(--font);
+  font-size: clamp(3rem, 5vw, 5rem);
+  line-height: 0.85;
+}
+
+.project-label {
+  margin-bottom: 0.75rem;
+}
+
+.project-copy h2 {
+  margin: 0 0 1rem;
+  color: var(--white);
+  font-family: var(--font);
+  font-size: clamp(2rem, 3.5vw, 3.4rem);
+  font-weight: 400;
+  letter-spacing: 0.01em;
+  line-height: 0.98;
+}
+
+.project-role {
+  margin: 0 0 1rem;
+  color: var(--muted);
+  font-size: 0.82rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.project-role span {
+  color: var(--white);
+}
+
+.project-description,
+.project-contribution {
+  margin: 0 0 1rem;
+  color: #bcbcbc;
+  font-size: 0.98rem;
+  line-height: 1.75;
+}
+
+.project-contribution strong {
+  color: var(--white);
+  font-weight: 700;
+}
+
+.project-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.55rem;
+  margin: 1.25rem 0 1.5rem;
+  padding: 0;
+  list-style: none;
+}
+
+.project-tags li {
+  padding: 0.4rem 0.65rem;
+  border: 1px solid #4a4a4a;
+  color: #dedede;
+  font-size: 0.76rem;
+  line-height: 1.4;
+}
+
+.project-video {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.55rem 0.9rem;
+  border: 1px solid #777;
+  color: var(--white);
+  font-size: 0.76rem;
+  font-weight: 800;
+  letter-spacing: 0.13em;
+  text-decoration: none;
+  text-transform: uppercase;
+  transition:
+    border-color 180ms ease,
+    color 180ms ease;
+}
+
+.project-video:hover {
+  border-color: var(--accent);
+  color: var(--accent);
 }
 
 .about-section + .about-section {
@@ -898,6 +1065,40 @@ button:focus-visible {
   .about-title {
     margin-bottom: 5rem;
     font-size: clamp(4.5rem, 19vw, 7rem);
+  }
+
+  .projects-page {
+    padding-top: calc(var(--header) + 3rem);
+    padding-bottom: 5rem;
+  }
+
+  .projects-intro {
+    margin-bottom: 4.5rem;
+  }
+
+  .projects-title {
+    font-size: clamp(3.2rem, 14vw, 5.5rem);
+  }
+
+  .project-list {
+    gap: 4.5rem;
+  }
+
+  .project-block {
+    grid-template-columns: 1fr;
+    gap: 1.5rem;
+  }
+
+  .project-block .project-media,
+  .project-block:nth-child(even) .project-media,
+  .project-block .project-copy,
+  .project-block:nth-child(even) .project-copy {
+    grid-column: 1;
+    grid-row: auto;
+  }
+
+  .project-copy h2 {
+    font-size: clamp(2.2rem, 9vw, 3rem);
   }
 
   .about-section + .about-section {

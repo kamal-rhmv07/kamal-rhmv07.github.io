@@ -111,31 +111,45 @@ if (whatCards.length) {
 }
 
 const aboutPage = document.querySelector(".about-page");
+const animatePageTitle = (element, letterClass, delayStep) => {
+  const text = element.textContent.trim();
+
+  if (reducedMotion) {
+    element.textContent = text;
+    return;
+  }
+
+  element.textContent = "";
+  let word = null;
+
+  [...text].forEach((character, index) => {
+    if (character === " ") {
+      element.appendChild(document.createTextNode(" "));
+      word = null;
+      return;
+    }
+
+    if (!word) {
+      word = document.createElement("span");
+      word.className = "page-title-word";
+      element.appendChild(word);
+    }
+
+    const letter = document.createElement("span");
+    letter.className = letterClass;
+    letter.setAttribute("aria-hidden", "true");
+    letter.textContent = character;
+    letter.style.animationDelay = `${index * delayStep}ms`;
+    word.appendChild(letter);
+  });
+  element.setAttribute("aria-label", text);
+};
 
 if (aboutPage) {
   const aboutTitle = aboutPage.querySelector(".about-title");
 
   if (aboutTitle) {
-    const titleText = aboutTitle.textContent.trim();
-
-    if (reducedMotion) {
-      aboutTitle.textContent = titleText;
-    } else {
-      aboutTitle.textContent = "";
-      [...titleText].forEach((character, index) => {
-        const letter = document.createElement("span");
-        letter.className = character === " " ? "about-title-space" : "about-title-letter";
-        letter.setAttribute("aria-hidden", "true");
-        letter.textContent = character === " " ? "\u00a0" : character;
-
-        if (character !== " ") {
-          letter.style.animationDelay = `${index * 55}ms`;
-        }
-
-        aboutTitle.appendChild(letter);
-      });
-      aboutTitle.setAttribute("aria-label", titleText);
-    }
+    animatePageTitle(aboutTitle, "page-title-letter", 55);
   }
 
   document.body.classList.add("has-reveal");
@@ -190,5 +204,35 @@ if (aboutPage) {
     }, { threshold: 0.12, rootMargin: "0px 0px -6% 0px" });
 
     revealTargets.forEach((element) => aboutObserver.observe(element));
+  }
+}
+
+const projectsPage = document.querySelector(".projects-page");
+
+if (projectsPage) {
+  const projectsTitle = projectsPage.querySelector(".projects-title");
+  if (projectsTitle) {
+    animatePageTitle(projectsTitle, "page-title-letter", 55);
+  }
+
+  document.body.classList.add("has-reveal");
+  const projectBlocks = projectsPage.querySelectorAll(".project-block");
+  projectBlocks.forEach((block, index) => {
+    block.style.transitionDelay = `${index * 100}ms`;
+  });
+
+  if (reducedMotion || !("IntersectionObserver" in window)) {
+    projectBlocks.forEach((block) => block.classList.add("is-visible"));
+  } else {
+    const projectObserver = new IntersectionObserver((entries, observer) => {
+      entries.forEach((entry) => {
+        if (entry.isIntersecting) {
+          entry.target.classList.add("is-visible");
+          observer.unobserve(entry.target);
+        }
+      });
+    }, { threshold: 0.12 });
+
+    projectBlocks.forEach((block) => projectObserver.observe(block));
   }
 }
