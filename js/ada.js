@@ -24,6 +24,7 @@
   const dialogueBox = document.querySelector("#dialogue-box");
   const dialogueName = document.querySelector("#dialogue-name");
   const dialogueText = document.querySelector("#dialogue-text");
+  const adaFlagLogo = document.querySelector(".id-card-logo");
   const pressedKeys = new Set();
   let runHeld = false;
   let activeDialogue = null;
@@ -382,11 +383,39 @@
   addOutdoorRect(campusMap, 42, 14, 5, 13, "stone");
   addOutdoorRect(campusMap, 19, 28, 4, 10, "stone");
   addOutdoorRect(campusMap, 8, 38, 22, 4, "stone");
+  addOutdoorRect(campusMap, 30, 27, 5, 4, "stone");
+  addOutdoorRect(campusMap, 22, 32, 6, 4, "stone");
+  const plazaCenter = { x: 32, y: 34 };
+  const plazaHedges = [];
+  const plazaBollards = [];
+  const angleDistance = (first, second) => {
+    const difference = Math.abs(first - second) % (Math.PI * 2);
+    return Math.min(difference, Math.PI * 2 - difference);
+  };
+  const addPlazaRing = (target, radius, count, openingAngle) => {
+    const cardinalAngles = [0, Math.PI / 2, Math.PI, Math.PI * 1.5];
+    const placed = new Set();
+    for (let index = 0; index < count; index += 1) {
+      const angle = (index / count) * Math.PI * 2;
+      if (cardinalAngles.some((cardinal) => angleDistance(angle, cardinal) < openingAngle)) {
+        continue;
+      }
+      const x = Math.round(plazaCenter.x + Math.cos(angle) * radius);
+      const y = Math.round(plazaCenter.y + Math.sin(angle) * radius);
+      const key = tileKey(x, y);
+      if (!placed.has(key)) {
+        placed.add(key);
+        target.push({ x, y });
+      }
+    }
+  };
+  addPlazaRing(plazaHedges, 7.25, 40, 0.39);
+  addPlazaRing(plazaBollards, 5.85, 24, 0.25);
   const campusSolids = new Set();
   const campusBuildings = [
     { id: "a", x: 8, y: 4, width: 14, height: 8, name: "BUILDING A", label: "A" },
     { id: "c", x: 5, y: 30, width: 14, height: 8, name: "BUILDING C", label: "C" },
-    { id: "b", x: 36, y: 8, width: 16, height: 13, name: "BUILDING B", label: "B", doorStart: 42, doorWidth: 4 }
+    { id: "b", x: 36, y: 8, width: 16, height: 13, name: "BUILDING B", label: "B", doorStart: 47, doorWidth: 4 }
   ];
   for (const building of campusBuildings) {
     const doorWidth = building.doorWidth || 0;
@@ -414,33 +443,45 @@
       { x: 56, y: 35 }, { x: 59, y: 42 }, { x: 20, y: 43 }
     ],
     hedges: [
-      { x: 24, y: 14 }, { x: 25, y: 14 }, { x: 36, y: 17 }, { x: 37, y: 17 },
-      { x: 38, y: 17 }, { x: 19, y: 28 }, { x: 20, y: 28 }, { x: 21, y: 28 }
+      { x: 24, y: 14 }, { x: 25, y: 14 }, { x: 19, y: 28 }, { x: 20, y: 28 }, { x: 21, y: 28 },
+      ...plazaHedges
     ],
+    bollards: plazaBollards,
     lamps: [{ x: 26, y: 20 }, { x: 35, y: 28 }, { x: 27, y: 35 }, { x: 37, y: 23 }],
-    benches: [{ x: 20, y: 23 }, { x: 36, y: 24 }, { x: 26, y: 31 }, { x: 47, y: 35 }],
-    flowers: [],
+    benches: [
+      { x: 20, y: 23 }, { x: 36, y: 25, style: "metal" }, { x: 39, y: 25, style: "metal" },
+      { x: 52, y: 25, style: "metal" }, { x: 55, y: 25, style: "metal" }, { x: 47, y: 35 }
+    ],
+    flowers: [
+      { x: 35, y: 23, color: "#b58adb" }, { x: 35, y: 26, color: "#b58adb" },
+      { x: 52, y: 23, color: "#b58adb" }, { x: 52, y: 26, color: "#b58adb" }
+    ],
+    plaza: { x: plazaCenter.x, y: plazaCenter.y, radius: 96 },
+    flagpoles: [
+      { x: 30, y: 33, flag: "azerbaijan" },
+      { x: 34, y: 33, flag: "ada" }
+    ],
     npcs: []
   };
-  const welcomeInteriorMap = Array.from({ length: 22 }, () => Array(32).fill("floor"));
-  for (let x = 0; x < 32; x += 1) {
+  const welcomeInteriorMap = Array.from({ length: 16 }, () => Array(23).fill("floor"));
+  for (let x = 0; x < 23; x += 1) {
     welcomeInteriorMap[0][x] = "wall";
-    welcomeInteriorMap[21][x] = "wall";
+    welcomeInteriorMap[15][x] = "wall";
   }
-  for (let y = 0; y < 22; y += 1) {
+  for (let y = 0; y < 16; y += 1) {
     welcomeInteriorMap[y][0] = "wall";
-    welcomeInteriorMap[y][31] = "wall";
+    welcomeInteriorMap[y][22] = "wall";
   }
-  for (let x = 2; x <= 29; x += 1) {
+  for (let x = 2; x <= 20; x += 1) {
     welcomeInteriorMap[0][x] = "glass";
-    welcomeInteriorMap[21][x] = "glass";
+    welcomeInteriorMap[15][x] = "glass";
   }
-  for (const y of [3, 4, 5, 6, 14, 15, 16, 17]) {
+  for (const y of [3, 4, 11, 12]) {
     welcomeInteriorMap[y][0] = "glass";
-    welcomeInteriorMap[y][31] = "glass";
+    welcomeInteriorMap[y][22] = "glass";
   }
-  welcomeInteriorMap[10][0] = "floor";
-  welcomeInteriorMap[11][0] = "floor";
+  welcomeInteriorMap[7][0] = "floor";
+  welcomeInteriorMap[8][0] = "floor";
   const welcomeInteriorSolids = new Set();
   for (let y = 0; y < welcomeInteriorMap.length; y += 1) {
     for (let x = 0; x < welcomeInteriorMap[y].length; x += 1) {
@@ -450,20 +491,20 @@
     }
   }
   const welcomeInteriorDecorations = [
-    { type: "rug", x: 9, y: 11, tileWidth: 13, tileHeight: 8, blocks: false },
-    { type: "welcomeInteriorDoor", x: 0, y: 10, blocks: false },
-    { type: "welcomeInteriorScreen", x: 12, y: 1, tileWidth: 8, blocks: false },
-    { type: "welcomeInteriorSofa", x: 3, y: 4, tileWidth: 4, tileHeight: 2 },
-    { type: "welcomeInteriorSofa", x: 3, y: 15, tileWidth: 4, tileHeight: 2 },
-    { type: "welcomeInteriorTable", x: 7, y: 9, tileWidth: 3, tileHeight: 2 },
-    { type: "welcomeInteriorChair", x: 8, y: 4 },
-    { type: "welcomeInteriorChair", x: 8, y: 16 },
-    { type: "welcomeInteriorChair", x: 16, y: 6 },
-    { type: "welcomeInteriorDesk", x: 12, y: 8, tileWidth: 8, tileHeight: 2 },
+    { type: "rug", x: 5, y: 7, tileWidth: 13, tileHeight: 7, blocks: false },
+    { type: "welcomeInteriorDoor", x: 0, y: 7, blocks: false },
+    { type: "welcomeInteriorScreen", x: 8, y: 1, tileWidth: 7, blocks: false },
+    { type: "welcomeInteriorSofa", x: 2, y: 3, tileWidth: 4, tileHeight: 2 },
+    { type: "welcomeInteriorSofa", x: 2, y: 11, tileWidth: 4, tileHeight: 2 },
+    { type: "welcomeInteriorTable", x: 6, y: 8, tileWidth: 3, tileHeight: 2 },
+    { type: "welcomeInteriorChair", x: 3, y: 6 },
+    { type: "welcomeInteriorChair", x: 3, y: 9 },
+    { type: "welcomeInteriorChair", x: 17, y: 11 },
+    { type: "welcomeInteriorDesk", x: 9, y: 6, tileWidth: 7, tileHeight: 2 },
     { type: "plant", x: 2, y: 2 },
-    { type: "plant", x: 28, y: 2 },
-    { type: "plant", x: 28, y: 18 },
-    { type: "welcomeInteriorCooler", x: 27, y: 10, tileHeight: 2 }
+    { type: "plant", x: 19, y: 2 },
+    { type: "plant", x: 19, y: 12 },
+    { type: "welcomeInteriorCooler", x: 19, y: 7, tileHeight: 2 }
   ];
   for (const item of welcomeInteriorDecorations) {
     if (item.blocks !== false) {
@@ -472,16 +513,16 @@
   }
   const welcomeInteriorWorld = {
     map: welcomeInteriorMap,
-    width: 32,
-    height: 22,
+    width: 23,
+    height: 16,
     solidTiles: welcomeInteriorSolids,
     decorations: welcomeInteriorDecorations,
     npcs: [{
       name: "Security",
       role: "security",
       seated: true,
-      x: 16.5 * TILE,
-      y: 7.8 * TILE,
+      x: 12.5 * TILE,
+      y: 5.4 * TILE,
       facing: "left",
       dialogueLines: [
         "Good morning! Welcome to ADA University.",
@@ -510,10 +551,16 @@
     addSolidRect(campusWorld.solidTiles, hedge.x, hedge.y, 1, 1);
   }
   for (const bench of campusWorld.benches) {
-    addSolidRect(campusWorld.solidTiles, bench.x, bench.y, 2, 1);
+    addSolidRect(campusWorld.solidTiles, bench.x, bench.y, bench.tileWidth || 2, 1);
   }
   for (const lamp of campusWorld.lamps) {
     addSolidRect(campusWorld.solidTiles, lamp.x, lamp.y, 1, 1);
+  }
+  for (const bollard of campusWorld.bollards) {
+    addSolidRect(campusWorld.solidTiles, bollard.x, bollard.y, 1, 1);
+  }
+  for (const flagpole of campusWorld.flagpoles) {
+    addSolidRect(campusWorld.solidTiles, flagpole.x, flagpole.y, 1, 1);
   }
   sceneWorlds.welcome = welcomeWorld;
   sceneWorlds.campus = campusWorld;
@@ -971,13 +1018,13 @@
     const y = item.y * TILE - camera.y;
     const width = item.tileWidth * TILE;
     const height = item.tileHeight * TILE;
-    context.fillStyle = "#435a64";
+    context.fillStyle = "#70272d";
     context.fillRect(x + 1, y + 4, width - 2, height - 2);
-    context.fillStyle = "#6b9292";
+    context.fillStyle = "#aa343d";
     context.fillRect(x + 4, y + 2, width - 8, height - 6);
-    context.fillStyle = "#93b7b1";
+    context.fillStyle = "#d76a68";
     context.fillRect(x + 7, y + 4, width - 14, height - 11);
-    context.fillStyle = "#344950";
+    context.fillStyle = "#4d1f24";
     context.fillRect(x + 4, y + height - 3, 4, 3);
     context.fillRect(x + width - 8, y + height - 3, 4, 3);
   };
@@ -1475,6 +1522,21 @@
   const drawOutdoorBench = (bench) => {
     const x = bench.x * TILE - camera.x;
     const y = bench.y * TILE - camera.y;
+    const width = (bench.tileWidth || 2) * TILE;
+    if (bench.style === "metal") {
+      context.fillStyle = "rgb(32 42 46 / 24%)";
+      context.fillRect(x + 2, y + 13, width - 4, 4);
+      context.fillStyle = "#68777b";
+      context.fillRect(x + 5, y + 8, 3, 8);
+      context.fillRect(x + width - 8, y + 8, 3, 8);
+      context.fillStyle = "#aeb9ba";
+      context.fillRect(x + 1, y + 4, width - 2, 5);
+      context.fillStyle = "#e0e5e2";
+      context.fillRect(x + 3, y + 4, width - 6, 1);
+      context.fillStyle = "#839195";
+      context.fillRect(x + 3, y + 9, width - 6, 2);
+      return;
+    }
     context.fillStyle = "#554632";
     context.fillRect(x + 2, y + 5, 27, 8);
     context.fillStyle = "#a47d4f";
@@ -1486,28 +1548,411 @@
     context.fillRect(x + 24, y + 13, 2, 3);
   };
 
+  const drawCampusPlaza = () => {
+    const centerX = (campusWorld.plaza.x + 0.5) * TILE - camera.x;
+    const centerY = (campusWorld.plaza.y + 0.5) * TILE - camera.y;
+    const radius = campusWorld.plaza.radius;
+    context.fillStyle = "#70797b";
+    context.beginPath();
+    context.arc(centerX, centerY, radius + 5, 0, Math.PI * 2);
+    context.fill();
+    context.save();
+    context.beginPath();
+    context.arc(centerX, centerY, radius, 0, Math.PI * 2);
+    context.clip();
+    context.fillStyle = "#bdc0b9";
+    context.fillRect(centerX - radius, centerY - radius, radius * 2, radius * 2);
+    for (let row = -radius; row < radius; row += 15) {
+      const offset = Math.floor((row + radius) / 15) % 2 ? 8 : 0;
+      for (let column = -radius - 8; column < radius; column += 20) {
+        const stoneTone = Math.abs(Math.floor((column + radius) / 20) * 3 + Math.floor((row + radius) / 15) * 5) % 4;
+        context.fillStyle = ["#c9cbc4", "#b8bdb9", "#d0d0c8", "#c1c4be"][stoneTone];
+        context.fillRect(centerX + column + offset, centerY + row, 18, 13);
+        context.fillStyle = "#a2a9a7";
+        context.fillRect(centerX + column + offset, centerY + row + 13, 18, 1);
+      }
+    }
+    context.strokeStyle = "#929b99";
+    context.lineWidth = 2;
+    for (const ringRadius of [27, 52, 77]) {
+      context.beginPath();
+      context.arc(centerX, centerY, ringRadius, 0, Math.PI * 2);
+      context.stroke();
+    }
+    context.strokeStyle = "rgb(112 124 123 / 70%)";
+    context.lineWidth = 1;
+    for (let spoke = 0; spoke < 12; spoke += 1) {
+      const angle = (spoke / 12) * Math.PI * 2;
+      context.beginPath();
+      context.moveTo(centerX + Math.cos(angle) * 29, centerY + Math.sin(angle) * 29);
+      context.lineTo(centerX + Math.cos(angle) * 76, centerY + Math.sin(angle) * 76);
+      context.stroke();
+    }
+    context.restore();
+    context.strokeStyle = "#e1e2db";
+    context.lineWidth = 2;
+    context.beginPath();
+    context.arc(centerX, centerY, radius - 1, 0, Math.PI * 2);
+    context.stroke();
+  };
+
+  const drawPlazaBollard = (bollard) => {
+    const x = bollard.x * TILE - camera.x;
+    const y = bollard.y * TILE - camera.y;
+    context.fillStyle = "rgb(37 45 45 / 24%)";
+    context.fillRect(x + 2, y + 12, 13, 3);
+    context.fillStyle = "#727c7e";
+    context.fillRect(x + 5, y + 7, 7, 7);
+    context.fillStyle = "#f0f1eb";
+    context.fillRect(x + 4, y + 4, 9, 5);
+    context.fillStyle = "#fff";
+    context.fillRect(x + 6, y + 5, 4, 2);
+  };
+
+  const drawWavingFlag = (flag, x, y, width, height, now) => {
+    const wave = [0, 1, -1][Math.floor(now / 420) % 3];
+    const outline = () => {
+      context.beginPath();
+      context.moveTo(x, y);
+      context.quadraticCurveTo(x + width * 0.55, y + wave * 0.3, x + width, y + wave);
+      context.lineTo(x + width, y + height + wave);
+      context.quadraticCurveTo(x + width * 0.55, y + height - wave * 0.35, x, y + height);
+      context.closePath();
+    };
+    context.save();
+    outline();
+    context.clip();
+    if (flag === "azerbaijan") {
+      const stripeHeight = height / 3;
+      context.fillStyle = "#00a3dd";
+      context.fillRect(x, y - 2, width + 2, stripeHeight + 2);
+      context.fillStyle = "#ef3340";
+      context.fillRect(x, y + stripeHeight, width + 2, stripeHeight + 1);
+      context.fillStyle = "#00b45a";
+      context.fillRect(x, y + stripeHeight * 2, width + 2, stripeHeight + 2);
+      const centerY = y + stripeHeight * 1.5;
+      const crescentX = x + width * 0.39;
+      context.fillStyle = "#fff";
+      context.beginPath();
+      context.arc(crescentX, centerY, 5, 0, Math.PI * 2);
+      context.fill();
+      context.fillStyle = "#ef3340";
+      context.beginPath();
+      context.arc(crescentX + 2.5, centerY - 1, 4, 0, Math.PI * 2);
+      context.fill();
+      const starX = x + width * 0.62;
+      context.beginPath();
+      for (let point = 0; point < 16; point += 1) {
+        const angle = (point / 16) * Math.PI * 2 - Math.PI / 2;
+        const starRadius = point % 2 === 0 ? 4.5 : 2;
+        const starY = centerY + Math.sin(angle) * starRadius;
+        const starPositionX = starX + Math.cos(angle) * starRadius;
+        if (point === 0) {
+          context.moveTo(starPositionX, starY);
+        } else {
+          context.lineTo(starPositionX, starY);
+        }
+      }
+      context.closePath();
+      context.fillStyle = "#fff";
+      context.fill();
+    } else {
+      context.fillStyle = "#fff";
+      context.fillRect(x, y - 2, width + 2, height + 4);
+      context.fillStyle = "#8b1e3f";
+      context.fillRect(x, y - 2, width / 3, height + 4);
+      context.fillStyle = "#28548a";
+      context.fillRect(x + width * 2 / 3, y - 2, width / 3 + 2, height + 4);
+      if (adaFlagLogo.complete && adaFlagLogo.naturalWidth > 0) {
+        const logoAspect = adaFlagLogo.naturalWidth / adaFlagLogo.naturalHeight;
+        const logoHeight = Math.min(height - 6, 18);
+        const logoWidth = Math.min(width / 3 - 3, logoHeight * logoAspect);
+        context.drawImage(
+          adaFlagLogo,
+          x + width / 2 - logoWidth / 2,
+          y + (height - logoHeight) / 2,
+          logoWidth,
+          logoHeight
+        );
+      }
+    }
+    context.restore();
+    outline();
+    context.strokeStyle = "#34484b";
+    context.lineWidth = 1;
+    context.stroke();
+  };
+
+  const drawFlagpole = (flagpole, now) => {
+    const x = flagpole.x * TILE - camera.x + TILE / 2;
+    const groundY = (flagpole.y + 1) * TILE - camera.y - 1;
+    const topY = groundY - 76;
+    context.fillStyle = "rgb(32 43 45 / 25%)";
+    context.fillRect(x - 6, groundY - 1, 14, 4);
+    context.fillStyle = "#68777b";
+    context.fillRect(x - 1, topY, 3, groundY - topY);
+    context.fillStyle = "#f1f2ed";
+    context.fillRect(x, topY + 2, 1, groundY - topY - 5);
+    context.fillStyle = "#d6d9d4";
+    context.fillRect(x - 4, groundY - 2, 9, 3);
+    drawWavingFlag(flagpole.flag, x + 2, topY + 6, 46, 28, now);
+  };
+
+  const drawStoneWindow = (x, y, width, height) => {
+    context.fillStyle = "#303d43";
+    context.fillRect(x, y, width, height);
+    context.fillStyle = "#6b9ba0";
+    context.fillRect(x + 3, y + 3, width - 6, height - 6);
+    context.fillStyle = "#c5e1dc";
+    context.fillRect(x + 5, y + 5, Math.max(3, Math.floor(width / 5)), height - 10);
+    context.fillStyle = "#405c61";
+    context.fillRect(x + width / 2, y + 2, 2, height - 4);
+    context.fillRect(x + 2, y + height - 4, width - 4, 2);
+  };
+
+  const drawAcademicBuilding = (building, x, y, width, height) => {
+    const roofDepth = 19;
+    const facadeTop = y + roofDepth;
+    const facadeBottom = y + height - 2;
+    const facadeHeight = facadeBottom - facadeTop;
+    const floorHeight = facadeHeight / 3;
+    context.fillStyle = "rgb(27 37 37 / 25%)";
+    context.fillRect(x - 3, facadeBottom - 1, width + 6, 8);
+    context.fillStyle = "#d0c9b8";
+    context.beginPath();
+    context.moveTo(x + 2, facadeTop);
+    context.lineTo(x + width - 2, facadeTop);
+    context.lineTo(x + width - 9, y + 4);
+    context.lineTo(x + 10, y + 1);
+    context.closePath();
+    context.fill();
+    context.fillStyle = "#eee7d6";
+    context.fillRect(x + 2, facadeTop, width - 4, facadeHeight);
+    context.fillStyle = "#d8d0be";
+    context.fillRect(x + 2, facadeTop, 5, facadeHeight);
+    for (let floor = 1; floor < 3; floor += 1) {
+      const lineY = Math.round(facadeTop + floor * floorHeight);
+      context.fillStyle = "#c6bead";
+      context.fillRect(x + 3, lineY, width - 6, 2);
+      context.fillStyle = "#f6f1e4";
+      context.fillRect(x + 3, lineY + 2, width - 6, 2);
+    }
+
+    const topStripY = facadeTop + 6;
+    context.fillStyle = "#405b5b";
+    context.fillRect(x + 11, topStripY, width - 22, 16);
+    context.fillStyle = "#9dc9bc";
+    context.fillRect(x + 13, topStripY + 2, width - 26, 11);
+    for (let divider = x + 13; divider < x + width - 13; divider += 22) {
+      context.fillStyle = "#456b68";
+      context.fillRect(divider, topStripY + 2, 2, 11);
+    }
+
+    for (let floor = 1; floor < 3; floor += 1) {
+      const windowY = Math.round(facadeTop + floor * floorHeight + 7);
+      for (const tileOffset of [2, 6, 10]) {
+        const windowX = x + tileOffset * TILE;
+        drawStoneWindow(windowX, windowY, 19, 17);
+      }
+      const bayX = x + (building.id === "a" ? 7 : 9) * TILE;
+      context.fillStyle = "#315c56";
+      context.fillRect(bayX - 2, windowY - 2, 25, 22);
+      context.fillStyle = "#8bc1b2";
+      context.fillRect(bayX + 1, windowY + 1, 19, 16);
+      context.fillStyle = "#d4eee2";
+      context.fillRect(bayX + 3, windowY + 3, 4, 11);
+      context.fillStyle = "#3e675e";
+      context.fillRect(bayX + 10, windowY + 1, 2, 16);
+      context.fillRect(bayX + 1, windowY + 15, 19, 3);
+      context.fillStyle = "#eee7d6";
+      context.fillRect(bayX - 4, windowY + 19, 29, 3);
+    }
+
+    if (building.id === "a") {
+      const pergolaX = x + 2 * TILE;
+      const pergolaY = facadeTop - 8;
+      context.fillStyle = "#765535";
+      context.fillRect(pergolaX, pergolaY, 5 * TILE, 3);
+      for (let slat = 0; slat < 6; slat += 1) {
+        context.fillRect(pergolaX + 3 + slat * 12, pergolaY - 5, 4, 12);
+      }
+      context.fillStyle = "#4b3929";
+      context.fillRect(pergolaX + 2, pergolaY - 1, 3, 14);
+      context.fillRect(pergolaX + 5 * TILE - 5, pergolaY - 1, 3, 14);
+    }
+
+    const signY = facadeTop + 25;
+    context.fillStyle = "#4b514c";
+    context.fillRect(x + width / 2 - 52, signY, 104, 15);
+    context.fillStyle = "#f6f1e4";
+    context.textAlign = "center";
+    context.textBaseline = "middle";
+    drawGameText(building.name, x + width / 2, signY + 8);
+
+    const doorX = x + width / 2 - 11;
+    const doorY = facadeBottom - 20;
+    context.fillStyle = "#394a4c";
+    context.fillRect(doorX - 2, doorY - 2, 26, 22);
+    context.fillStyle = "#719f97";
+    context.fillRect(doorX, doorY, 22, 18);
+    context.fillStyle = "#d7e8d9";
+    context.fillRect(doorX + 3, doorY + 2, 5, 12);
+    context.fillStyle = "#384e4c";
+    context.fillRect(doorX + 10, doorY, 2, 18);
+    context.fillStyle = "#f4d184";
+    context.fillRect(doorX + 18, doorY + 9, 2, 2);
+    context.fillStyle = "#b8b49f";
+    context.fillRect(x + 4, facadeBottom - 3, width - 8, 3);
+  };
+
+  const drawMainBuilding = (building, x, y, width, height) => {
+    const roofDepth = 22;
+    const facadeTop = y + roofDepth;
+    const facadeBottom = y + height - 3;
+    const facadeHeight = facadeBottom - facadeTop;
+    const floorHeight = facadeHeight / 3;
+    context.fillStyle = "rgb(24 37 38 / 30%)";
+    context.fillRect(x - 4, facadeBottom - 1, width + 8, 9);
+    context.fillStyle = "#647274";
+    context.beginPath();
+    context.moveTo(x + 8, facadeTop);
+    context.lineTo(x + width, facadeTop);
+    context.lineTo(x + width - 10, y + 5);
+    context.lineTo(x + 19, y);
+    context.closePath();
+    context.fill();
+    context.fillStyle = "#d6d9d6";
+    context.fillRect(x + 2, facadeTop, width - 4, facadeHeight);
+
+    const stoneWidth = 4 * TILE;
+    context.fillStyle = "#efefeb";
+    context.fillRect(x + 3, facadeTop, stoneWidth - 5, facadeHeight);
+    for (let row = 0; row < facadeHeight; row += 16) {
+      const offset = Math.floor(row / 16) % 2 ? 8 : 0;
+      context.fillStyle = "#d8dcd9";
+      context.fillRect(x + 3, facadeTop + row, stoneWidth - 5, 1);
+      for (let column = offset; column < stoneWidth - 5; column += 16) {
+        context.fillRect(x + 3 + column, facadeTop + row, 1, Math.min(16, facadeHeight - row));
+      }
+    }
+    for (let floor = 0; floor < 3; floor += 1) {
+      drawStoneWindow(
+        x + 13,
+        Math.round(facadeTop + floor * floorHeight + 10),
+        39,
+        Math.max(22, Math.floor(floorHeight - 18))
+      );
+    }
+
+    const towerX = x + 4 * TILE - 5;
+    const towerWidth = 3 * TILE + 10;
+    context.fillStyle = "#147c80";
+    for (let row = 0; row < facadeHeight; row += 8) {
+      const relative = Math.abs((row + 4) / facadeHeight - 0.5) * 2;
+      const inset = Math.round(relative * 6);
+      context.fillStyle = Math.floor(row / 8) % 2 ? "#258f91" : "#31a2a1";
+      context.fillRect(towerX + inset, facadeTop + row, towerWidth - inset * 2, Math.min(8, facadeHeight - row));
+      context.fillStyle = "rgb(194 241 229 / 28%)";
+      context.fillRect(towerX + inset + 5, facadeTop + row + 1, 3, 2);
+      context.fillStyle = "rgb(15 76 80 / 30%)";
+      context.fillRect(towerX + inset, facadeTop + row + 7, towerWidth - inset * 2, 1);
+    }
+    context.fillStyle = "#146a70";
+    context.fillRect(towerX, facadeTop, 2, facadeHeight);
+    context.fillRect(towerX + towerWidth - 2, facadeTop, 2, facadeHeight);
+
+    const narrowX = x + 7 * TILE + 2;
+    context.fillStyle = "#f5f2e9";
+    context.fillRect(narrowX, facadeTop, 2 * TILE - 3, facadeHeight);
+    for (let floor = 0; floor < 2; floor += 1) {
+      const windowY = Math.round(facadeTop + floor * floorHeight + 12);
+      const windowX = narrowX + 7;
+      context.fillStyle = "#987848";
+      context.fillRect(windowX, windowY, 17, 18);
+      context.fillStyle = "#bd9b62";
+      context.fillRect(windowX + 2, windowY + 2, 13, 14);
+      context.fillStyle = "#9bc8c9";
+      context.fillRect(windowX + 4, windowY + 4, 9, 10);
+      context.fillStyle = "#ead6aa";
+      context.fillRect(windowX + 3, windowY + 3, 2, 8);
+    }
+
+    const glassX = x + 9 * TILE;
+    const glassWidth = width - 9 * TILE;
+    context.save();
+    context.beginPath();
+    context.moveTo(glassX, facadeTop);
+    context.lineTo(glassX + glassWidth - 17, facadeTop);
+    context.quadraticCurveTo(glassX + glassWidth + 3, facadeTop + facadeHeight * 0.52, glassX + glassWidth - 5, facadeBottom);
+    context.lineTo(glassX, facadeBottom);
+    context.closePath();
+    context.clip();
+    context.fillStyle = "#4a858b";
+    context.fillRect(glassX, facadeTop, glassWidth, facadeHeight);
+    for (let floor = 1; floor < 3; floor += 1) {
+      const lineY = Math.round(facadeTop + floor * floorHeight);
+      context.fillStyle = "#244b54";
+      context.fillRect(glassX, lineY, glassWidth, 3);
+      context.fillStyle = "#83b5b4";
+      context.fillRect(glassX, lineY + 3, glassWidth, 2);
+    }
+    for (let column = 0; column <= glassWidth; column += 23) {
+      context.fillStyle = "#284f57";
+      context.fillRect(glassX + column, facadeTop, 3, facadeHeight);
+      context.fillStyle = "rgb(188 226 216 / 54%)";
+      context.fillRect(glassX + column + 3, facadeTop + 5, 2, facadeHeight - 10);
+    }
+    context.fillStyle = "rgb(199 238 228 / 34%)";
+    context.fillRect(glassX + 10, facadeTop + 8, 5, facadeHeight - 20);
+    context.fillRect(glassX + glassWidth - 35, facadeTop + 10, 4, floorHeight - 18);
+    context.restore();
+
+    const doorWidth = 48;
+    const doorHeight = 43;
+    const doorX = x + 11 * TILE;
+    const doorY = facadeBottom - doorHeight;
+    context.fillStyle = "#1f464e";
+    context.fillRect(doorX - 3, doorY - 3, doorWidth + 6, doorHeight + 3);
+    context.fillStyle = "#8fc4c1";
+    context.fillRect(doorX, doorY, doorWidth, doorHeight);
+    context.fillStyle = "#427b82";
+    context.fillRect(doorX + 3, doorY + 3, doorWidth - 6, doorHeight - 3);
+    context.fillStyle = "#244c53";
+    context.fillRect(doorX + doorWidth / 2 - 1, doorY, 2, doorHeight);
+    context.fillStyle = "#c5e8dc";
+    context.fillRect(doorX + 6, doorY + 5, 4, doorHeight - 11);
+    context.fillRect(doorX + doorWidth - 10, doorY + 5, 4, doorHeight - 11);
+    context.fillStyle = "#303f43";
+    context.fillRect(doorX - 2, doorY - 15, doorWidth + 4, 12);
+    context.fillStyle = "#fff";
+    context.textAlign = "center";
+    context.textBaseline = "middle";
+    drawGameText("BUILDING B", doorX + doorWidth / 2, doorY - 9);
+    context.fillStyle = "#d5d9d3";
+    context.fillRect(x + 3, facadeBottom - 2, width - 6, 2);
+  };
+
   const drawBuilding = (building) => {
     const x = building.x * TILE - camera.x;
     const y = building.y * TILE - camera.y;
     const width = building.width * TILE;
     const height = building.height * TILE;
     const isWelcome = building.id === "welcome";
-    const isMainBuilding = building.id === "b";
-    context.fillStyle = "rgb(26 39 36 / 28%)";
-    context.fillRect(x - 2, y + height - 2, width + 5, 7);
-    context.fillStyle = isWelcome ? "#2e5656" : isMainBuilding ? "#5d6770" : "#707c81";
-    context.fillRect(x, y, width, height);
-    context.fillStyle = isWelcome ? "#79aaa4" : isMainBuilding ? "#d7dadd" : "#d0d5d5";
-    context.fillRect(x + 3, y + 3, width - 6, height - 7);
-    context.fillStyle = isWelcome ? "#9ccbc4" : "#a8cbd0";
-    for (let windowX = x + 7; windowX < x + width - 10; windowX += 25) {
-      context.fillRect(windowX, y + 10, 17, Math.min(37, height - 20));
-      context.fillStyle = "#d4ece8";
-      context.fillRect(windowX + 2, y + 12, 4, Math.min(23, height - 24));
-      context.fillStyle = isWelcome ? "#9ccbc4" : "#a8cbd0";
-      context.fillRect(windowX + 8, y + 10, 1, Math.min(37, height - 20));
-    }
     if (isWelcome) {
+      context.fillStyle = "rgb(26 39 36 / 28%)";
+      context.fillRect(x - 2, y + height - 2, width + 5, 7);
+      context.fillStyle = "#2e5656";
+      context.fillRect(x, y, width, height);
+      context.fillStyle = "#79aaa4";
+      context.fillRect(x + 3, y + 3, width - 6, height - 7);
+      context.fillStyle = "#9ccbc4";
+      for (let windowX = x + 7; windowX < x + width - 10; windowX += 25) {
+        context.fillRect(windowX, y + 10, 17, Math.min(37, height - 20));
+        context.fillStyle = "#d4ece8";
+        context.fillRect(windowX + 2, y + 12, 4, Math.min(23, height - 24));
+        context.fillStyle = "#9ccbc4";
+        context.fillRect(windowX + 8, y + 10, 1, Math.min(37, height - 20));
+      }
       context.fillStyle = "#167c7d";
       context.fillRect(x + 5, y + 4, 5, height - 8);
       const doorX = x + TILE;
@@ -1533,31 +1978,10 @@
       context.textAlign = "center";
       context.textBaseline = "middle";
       drawGameText("WELCOME CENTER", x + 6 * TILE, y + 5 * TILE + 10);
+    } else if (building.id === "b") {
+      drawMainBuilding(building, x, y, width, height);
     } else {
-      const doorX = isMainBuilding ? x + 6 * TILE : x + width / 2 - 9;
-      const doorY = y + height - 15;
-      context.fillStyle = "#3b4b55";
-      context.fillRect(doorX, doorY, 18, 15);
-      context.fillStyle = "#b4d7db";
-      context.fillRect(doorX + 2, doorY + 2, 6, 8);
-      context.fillStyle = "#394a52";
-      context.fillRect(x + 5, y + 3, width - 10, 9);
-      context.fillStyle = "#fff";
-      context.textAlign = "center";
-      context.textBaseline = "middle";
-      drawGameText(building.name, x + width / 2, y + 7);
-      context.font = '16px "Press Start 2P", monospace';
-      context.fillText(building.label, Math.round(x + width / 2), Math.round(y + height / 2 + 8));
-      if (isMainBuilding) {
-        context.fillStyle = "#394a52";
-        context.fillRect(x + 7 * TILE, y + height - 39, 8 * TILE, 34);
-        context.fillStyle = "#fff";
-        drawGameText("BUILDING B", x + 11 * TILE, y + height - 27);
-        context.font = '16px "Press Start 2P", monospace';
-        context.fillText("B", Math.round(x + 11 * TILE), Math.round(y + height - 15));
-        context.fillStyle = "#e0e5e6";
-        context.fillRect(x + 5, y + height - 2, width - 10, 2);
-      }
+      drawAcademicBuilding(building, x, y, width, height);
     }
   };
 
@@ -1633,12 +2057,21 @@
       return;
     }
     drawOutdoorTiles();
+    if (activeScene === "campus") {
+      drawCampusPlaza();
+    }
     activeWorld.buildings.forEach(drawBuilding);
     activeWorld.trees.forEach((tree) => drawPineTree(tree, false));
     activeWorld.hedges.forEach(drawHedge);
+    if (activeScene === "campus") {
+      activeWorld.bollards.forEach(drawPlazaBollard);
+    }
     activeWorld.lamps.forEach(drawLamp);
     activeWorld.benches.forEach(drawOutdoorBench);
     drawFlowers(activeWorld.flowers);
+    if (activeScene === "campus") {
+      activeWorld.flagpoles.forEach((flagpole) => drawFlagpole(flagpole, now));
+    }
     if (activeScene === "welcome") {
       drawTurnstiles(now);
     }
@@ -2175,7 +2608,7 @@
       player.x >= 25 * TILE && player.x <= 31 * TILE &&
       player.y >= 10 * TILE && player.y <= 16 * TILE;
     const nearInteriorDoor = activeScene === "welcomeInterior" &&
-      player.x <= 5 * TILE && player.y >= 9 * TILE && player.y <= 13 * TILE;
+      player.x <= 5 * TILE && player.y >= 6 * TILE && player.y <= 10 * TILE;
     const target = nearExteriorDoor || nearInteriorDoor ? 1 : 0;
     const amount = 1 - Math.exp(-deltaTime * 12);
     welcomeDoorOpen += (target - welcomeDoorOpen) * amount;
@@ -2201,15 +2634,15 @@
       if (player.y < 2 * TILE && gateUnlocked) {
         beginTransition("campus", 31 * TILE + 8, 2 * TILE + 8, "down");
       } else if (player.x >= 28 * TILE && player.x <= 30 * TILE && player.y >= 11 * TILE && player.y <= 15 * TILE) {
-        beginTransition("welcomeInterior", 2 * TILE + 8, 10 * TILE + 8, "right");
+        beginTransition("welcomeInterior", 2 * TILE + 8, 7 * TILE + 8, "right");
       }
     } else if (activeScene === "campus") {
-      if (player.y < 22 * TILE && player.x >= 41 * TILE && player.x <= 47 * TILE) {
+      if (player.y < 22 * TILE && player.x >= 46 * TILE && player.x <= 52 * TILE) {
         beginTransition("buildingB", 10 * TILE + 8, 35 * TILE + 8, "up");
       } else if (player.y < 2 * TILE) {
         beginTransition("welcome", 19 * TILE + 8, 2 * TILE + 8, "down");
       }
-    } else if (activeScene === "welcomeInterior" && player.x < 1.5 * TILE && player.y >= 9 * TILE && player.y <= 13 * TILE) {
+    } else if (activeScene === "welcomeInterior" && player.x < 1.5 * TILE && player.y >= 6 * TILE && player.y <= 10 * TILE) {
       beginTransition("welcome", 26 * TILE + 8, 13 * TILE + 8, "right");
     } else if (isBuildingScene()) {
       if (activeScene === "buildingB" && enteredStair(upperStair, previousX, previousY)) {
