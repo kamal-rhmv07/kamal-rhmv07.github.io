@@ -181,6 +181,22 @@
   width: 100%;
 }
 
+.touch-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+}
+
+.run-button {
+  border-color: #687889;
+  color: #e5edf5;
+}
+
+.run-button:active {
+  border-color: #e5edf5;
+  color: #fff;
+}
+
 .dpad {
   display: grid;
   grid-template-areas:

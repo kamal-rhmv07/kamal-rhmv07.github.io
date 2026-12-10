@@ -84,7 +84,7 @@
         </section>
       </div>
       <div class="game-footer">
-        <p class="game-hint" id="game-hint">Move with Arrow keys or WASD. Press E / Space / A to interact.</p>
+        <p class="game-hint" id="game-hint">Move with Arrow keys or WASD. Hold Shift / B to run. Press E / Space to interact.</p>
         <div class="touch-controls" aria-label="Touch controls">
           <div class="dpad" aria-label="Movement controls">
             <button type="button" data-direction="up" aria-label="Move up">▲</button>
@@ -92,7 +92,10 @@
             <button type="button" data-direction="down" aria-label="Move down">▼</button>
             <button type="button" data-direction="right" aria-label="Move right">▶</button>
           </div>
-          <button class="action-button" id="action-button" type="button" aria-label="Action button">A</button>
+          <div class="touch-actions">
+            <button class="action-button run-button" id="run-button" type="button" aria-label="Hold to run">B</button>
+            <button class="action-button" id="action-button" type="button" aria-label="Action button">A</button>
+          </div>
         </div>
       </div>
     </section>

@@ -5,7 +5,8 @@
   const VIEW_HEIGHT = 288;
   let MAP_WIDTH = 60;
   let MAP_HEIGHT = 38;
-  const PLAYER_SPEED = 68;
+  const PLAYER_SPEED = 68 * 1.8;
+  const RUN_MULTIPLIER = 1.5;
   const canvas = document.querySelector("#ada-canvas");
   const context = canvas.getContext("2d");
   const gameSection = document.querySelector("#game-section");
@@ -15,10 +16,12 @@
   const roomChecklist = document.querySelector("#room-checklist");
   const roomVisitPanel = document.querySelector("#room-visit-panel");
   const actionButton = document.querySelector("#action-button");
+  const runButton = document.querySelector("#run-button");
   const gameMessage = document.querySelector("#game-message");
   const studentCardModal = document.querySelector("#student-card-modal");
   const studentCardClose = document.querySelector("#student-card-close");
   const pressedKeys = new Set();
+  let runHeld = false;
   const visitedRooms = new Set(["lobby"]);
   const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
@@ -342,7 +345,7 @@
 
   // Player and NPC data are kept separate from map art and collision geometry.
   const player = {
-    x: 20 * TILE + TILE / 2,
+    x: 19 * TILE + TILE / 2,
     y: 35 * TILE + TILE / 2,
     facing: "up",
     walkTime: 0,
@@ -775,6 +778,15 @@
     context.fillRect(x + 10, y + 10, 2, 24);
   };
 
+  const drawPineTreeTrunkFront = (tree) => {
+    const x = tree.x * TILE - camera.x;
+    const y = tree.y * TILE - camera.y;
+    context.fillStyle = "#684a31";
+    context.fillRect(x + 9, y + 18, 8, 18);
+    context.fillStyle = "#8b6340";
+    context.fillRect(x + 10, y + 19, 2, 15);
+  };
+
   const drawHedge = (hedge) => {
     const x = hedge.x * TILE - camera.x;
     const y = hedge.y * TILE - camera.y;
@@ -859,11 +871,15 @@
       context.fillRect(x + 1, y + 8 * TILE, 1, 4 * TILE);
       context.fillStyle = "#123c3b";
       context.fillRect(x + 4, y + 9 * TILE, 7, 3 * TILE);
-      context.fillStyle = "#d8f1e8";
-      context.font = "bold 5px monospace";
+      context.fillStyle = "#063d3c";
+      context.fillRect(x + TILE, y + 7 * TILE, 10 * TILE, 14);
+      context.fillStyle = "#58a69c";
+      context.fillRect(x + TILE, y + 7 * TILE, 10 * TILE, 2);
+      context.fillStyle = "#fff";
+      context.font = "bold 7px monospace";
       context.textAlign = "center";
       context.textBaseline = "middle";
-      context.fillText("WELCOME CENTER", x + width / 2, y + 2, width - 8);
+      context.fillText("WELCOME CENTER", x + 6 * TILE, y + 7 * TILE + 8, 10 * TILE - 8);
       context.fillStyle = "#265351";
       context.fillRect(x + 3 * TILE, y + 8 * TILE, 4 * TILE, TILE);
       context.fillStyle = "#9caeb0";
@@ -933,9 +949,27 @@
     }
   };
 
+  const drawTurnstileSign = () => {
+    const x = 10 * TILE - camera.x;
+    const y = 6 * TILE - camera.y;
+    context.fillStyle = "#454b49";
+    context.fillRect(x + 5, y + 14, 3, 13);
+    context.fillRect(x - 1, y + 25, 15, 3);
+    context.fillStyle = "#164c49";
+    context.fillRect(x - 2, y, 5 * TILE, 15);
+    context.fillStyle = "#80b9a9";
+    context.fillRect(x - 2, y, 5 * TILE, 2);
+    context.fillStyle = "#fff";
+    context.font = "bold 4px monospace";
+    context.textAlign = "center";
+    context.textBaseline = "middle";
+    context.fillText("Scan your student card →", x + 2.5 * TILE - 2, y + 8, 5 * TILE - 8);
+  };
+
   const drawOutdoorScene = (now, canopyLayer = false) => {
     if (canopyLayer) {
       activeWorld.trees.forEach((tree) => drawPineTree(tree, true));
+      activeWorld.trees.forEach(drawPineTreeTrunkFront);
       return;
     }
     drawOutdoorTiles();
@@ -976,6 +1010,114 @@
     });
   };
 
+  const drawKamalSprite = (x, y, character, now) => {
+    const phase = character.moving ? Math.floor(character.walkTime * 12) % 4 : 0;
+    const swing = character.moving ? [-1, 0, 1, 0][phase] : 0;
+    const breathing = character.moving ? 0 : Math.round(Math.sin(now * 0.003) * 0.5);
+    const top = y + breathing;
+    const pixel = (px, py, width, height, color) => {
+      context.fillStyle = color;
+      context.fillRect(x + px, top + py, width, height);
+    };
+
+    const drawBody = (back = false, side = false) => {
+      const leftLeg = swing;
+      const rightLeg = -swing;
+      pixel(3 + leftLeg, 17, 5, 6, "#151a22");
+      pixel(9 + rightLeg, 17, 5, 6, "#151a22");
+      pixel(4 + leftLeg, 18, 3, 4, "#303949");
+      pixel(10 + rightLeg, 18, 3, 4, "#303949");
+      pixel(3 + leftLeg, 22, 5, 2, "#11151b");
+      pixel(9 + rightLeg, 22, 5, 2, "#11151b");
+      pixel(4 + leftLeg, 22, 3, 1, "#f2f3ef");
+      pixel(10 + rightLeg, 22, 3, 1, "#f2f3ef");
+      pixel(5 + leftLeg, 17, 1, 4, "#485367");
+      pixel(11 + rightLeg, 17, 1, 4, "#485367");
+
+      pixel(1, 11 - swing, 4, 7, "#171b23");
+      pixel(11, 11 + swing, 4, 7, "#171b23");
+      pixel(2, 12 - swing, 2, 5, "#d5a17e");
+      pixel(12, 12 + swing, 2, 5, "#d5a17e");
+      pixel(2, 10, 4, 4, "#171b23");
+      pixel(10, 10, 4, 4, "#171b23");
+      pixel(3, 11, 3, 3, "#14233b");
+      pixel(10, 11, 3, 3, "#14233b");
+
+      pixel(3, 10, 10, 9, "#10151d");
+      pixel(4, 11, 8, 7, "#14233b");
+      pixel(5, 11, 6, 1, "#263650");
+      pixel(4, 16, 8, 1, "#0e1b30");
+      if (!back) {
+        pixel(8, 13, 2, 2, "#f0f2ed");
+        pixel(8, 13, 1, 1, "#c8d3df");
+      } else {
+        pixel(7, 12, 2, 1, "#263650");
+      }
+
+      pixel(6, 9, 4, 3, "#11151b");
+      pixel(7, 10, 2, 2, "#d9a77f");
+      pixel(3, 3, 10, 8, "#11151b");
+      pixel(4, 4, side ? 6 : 8, 6, "#d9a77f");
+      pixel(4, 5, 2, 4, "#c99270");
+      pixel(6, 4, 5, 1, "#edc09a");
+      if (side) {
+        pixel(10, 6, 2, 3, "#11151b");
+        pixel(11, 6, 1, 2, "#d9a77f");
+      } else {
+        pixel(2, 6, 2, 3, "#11151b");
+        pixel(12, 6, 2, 3, "#11151b");
+        pixel(3, 6, 1, 2, "#d9a77f");
+        pixel(13, 6, 1, 2, "#d9a77f");
+      }
+
+      pixel(3, 2, 10, 4, "#241811");
+      pixel(2, 3, 12, 3, "#302018");
+      pixel(3, 1, 3, 2, "#39251e");
+      pixel(7, 1, 5, 2, "#39251e");
+      pixel(3, 3, 2, 3, "#39251e");
+      pixel(11, 3, 3, 3, "#39251e");
+      pixel(5, 2, 4, 1, "#684634");
+      pixel(10, 3, 2, 1, "#684634");
+      if (back) {
+        pixel(4, 5, 8, 5, "#39251e");
+        pixel(5, 4, 6, 4, "#302018");
+        pixel(6, 2, 4, 1, "#684634");
+      } else if (side) {
+        pixel(4, 5, 6, 2, "#39251e");
+        pixel(4, 7, 2, 2, "#302018");
+        pixel(5, 7, 2, 2, "#fffaf0");
+        pixel(6, 7, 1, 2, "#171717");
+        pixel(3, 9, 1, 1, "#bd896d");
+        pixel(5, 10, 2, 1, "#704638");
+      } else {
+        pixel(4, 5, 5, 2, "#39251e");
+        pixel(9, 5, 3, 1, "#39251e");
+        pixel(5, 6, 2, 1, "#302018");
+        pixel(9, 6, 2, 1, "#302018");
+        pixel(5, 7, 2, 2, "#fffaf0");
+        pixel(10, 7, 2, 2, "#fffaf0");
+        pixel(6, 7, 1, 2, "#171717");
+        pixel(10, 7, 1, 2, "#171717");
+        pixel(5, 7, 1, 1, "#fff");
+        pixel(8, 9, 1, 1, "#bd896d");
+        pixel(7, 10, 2, 1, "#704638");
+      }
+    };
+
+    if (character.facing === "up" || character.facing === "down") {
+      drawBody(character.facing === "up");
+      return;
+    }
+
+    context.save();
+    if (character.facing === "right") {
+      context.translate(x * 2 + 16, 0);
+      context.scale(-1, 1);
+    }
+    drawBody(false, true);
+    context.restore();
+  };
+
   const drawCharacter = (character, now) => {
     const screenX = Math.round(character.x - camera.x - 8);
     const screenY = Math.round(character.y - camera.y - 24);
@@ -983,20 +1125,49 @@
       return;
     }
 
+    context.fillStyle = "rgb(31 39 42 / 12%)";
+    context.beginPath();
+    context.ellipse(screenX + 8, screenY + 23, 9, 3, 0, 0, Math.PI * 2);
+    context.fill();
     context.fillStyle = "rgb(31 39 42 / 25%)";
-    context.fillRect(screenX + 3, screenY + 22, 10, 3);
-    const frames = pixelSprites[character.facing === "right" ? "left" : character.facing] || pixelSprites.down;
-    const frame = character.moving ? Math.floor(character.walkTime / 0.16) % frames.length : 0;
-    const sprite = frames[frame];
+    context.beginPath();
+    context.ellipse(screenX + 8, screenY + 23, 6, 2, 0, 0, Math.PI * 2);
+    context.fill();
 
-    if (character.facing === "right") {
-      context.save();
-      context.translate(screenX + 16, 0);
-      context.scale(-1, 1);
-      drawPixelSprite(sprite, 0, screenY, character.palette);
-      context.restore();
+    if (character === player) {
+      drawKamalSprite(screenX, screenY, character, now);
     } else {
-      drawPixelSprite(sprite, screenX, screenY, character.palette);
+      const frames = pixelSprites[character.facing === "right" ? "left" : character.facing] || pixelSprites.down;
+      const frame = character.moving ? Math.floor(character.walkTime / 0.16) % frames.length : 0;
+      const sprite = frames[frame];
+      if (character.facing === "right") {
+        context.save();
+        context.translate(screenX + 16, 0);
+        context.scale(-1, 1);
+        drawPixelSprite(sprite, 0, screenY, character.palette);
+        context.restore();
+      } else {
+        drawPixelSprite(sprite, screenX, screenY, character.palette);
+      }
+      if (character.facing !== "up") {
+        const eyeX = character.facing === "left" ? screenX + 4 : character.facing === "right" ? screenX + 10 : screenX + 5;
+        context.fillStyle = "#fffaf0";
+        context.fillRect(eyeX, screenY + 6, 2, 2);
+        if (character.facing === "down") {
+          context.fillRect(screenX + 10, screenY + 6, 2, 2);
+        }
+        context.fillStyle = "#171717";
+        context.fillRect(eyeX + 1, screenY + 6, 1, 2);
+        if (character.facing === "down") {
+          context.fillRect(screenX + 11, screenY + 6, 1, 2);
+        }
+        context.fillStyle = "#fff";
+        context.fillRect(eyeX, screenY + 6, 1, 1);
+        context.fillStyle = "#684634";
+        context.fillRect(screenX + 6, screenY + 2, 3, 1);
+        context.fillStyle = character.palette.T;
+        context.fillRect(screenX + 8, screenY + 13, 2, 2);
+      }
     }
 
     if (character.role === "instructor" && character.facing !== "up") {
@@ -1042,6 +1213,9 @@
     drawCharacters(now);
     if (activeScene !== "buildingB") {
       drawOutdoorScene(now, true);
+      if (activeScene === "welcome") {
+        drawTurnstileSign();
+      }
     }
     if (sceneTransition) {
       const progress = sceneTransition.elapsed / sceneTransition.duration;
@@ -1155,6 +1329,7 @@
     player.moving = false;
     player.walkTime = 0;
     pressedKeys.clear();
+    runHeld = false;
     camera.x = clamp(player.x - VIEW_WIDTH / 2, 0, MAP_WIDTH * TILE - VIEW_WIDTH);
     camera.y = clamp(player.y - VIEW_HEIGHT / 2, 0, MAP_HEIGHT * TILE - VIEW_HEIGHT);
   };
@@ -1164,6 +1339,7 @@
       return;
     }
     pressedKeys.clear();
+    runHeld = false;
     sceneTransition = {
       elapsed: 0,
       duration: reducedMotion ? 0.24 : 0.55,
@@ -1199,7 +1375,7 @@
       if (player.y < 22 * TILE && player.x >= 41 * TILE && player.x <= 47 * TILE) {
         beginTransition("buildingB", 10 * TILE + 8, 35 * TILE + 8, "up");
       } else if (player.y < 2 * TILE) {
-        beginTransition("welcome", 20 * TILE + 8, 2 * TILE + 8, "down");
+        beginTransition("welcome", 19 * TILE + 8, 2 * TILE + 8, "down");
       }
     } else if (activeScene === "buildingB" && player.y > (MAP_HEIGHT - 1.5) * TILE && player.x >= 8 * TILE && player.x <= 12 * TILE) {
       beginTransition("campus", 44 * TILE + 8, 23 * TILE + 8, "down");
@@ -1280,7 +1456,7 @@
       } else {
         player.facing = moveY < 0 ? "up" : "down";
       }
-      const step = PLAYER_SPEED * deltaTime;
+      const step = PLAYER_SPEED * (runHeld ? RUN_MULTIPLIER : 1) * deltaTime;
       const nextX = player.x + moveX * step;
       const nextY = player.y + moveY * step;
       if (!collides(nextX, player.y)) {
@@ -1313,6 +1489,10 @@
   };
 
   window.addEventListener("keydown", (event) => {
+    if (event.code === "ShiftLeft" || event.code === "ShiftRight") {
+      runHeld = true;
+      return;
+    }
     const direction = keyDirections[event.code];
     if (direction) {
       event.preventDefault();
@@ -1329,16 +1509,24 @@
   });
 
   window.addEventListener("keyup", (event) => {
+    if (event.code === "ShiftLeft" || event.code === "ShiftRight") {
+      runHeld = false;
+      return;
+    }
     const direction = keyDirections[event.code];
     if (direction) {
       pressedKeys.delete(direction);
     }
   });
 
-  window.addEventListener("blur", () => pressedKeys.clear());
+  window.addEventListener("blur", () => {
+    pressedKeys.clear();
+    runHeld = false;
+  });
   document.addEventListener("visibilitychange", () => {
     if (document.hidden) {
       pressedKeys.clear();
+      runHeld = false;
     }
   });
 
@@ -1354,6 +1542,18 @@
     button.addEventListener("pointercancel", release);
     button.addEventListener("lostpointercapture", release);
   });
+
+  runButton.addEventListener("pointerdown", (event) => {
+    event.preventDefault();
+    runButton.setPointerCapture(event.pointerId);
+    runHeld = true;
+  });
+  const releaseRun = () => {
+    runHeld = false;
+  };
+  runButton.addEventListener("pointerup", releaseRun);
+  runButton.addEventListener("pointercancel", releaseRun);
+  runButton.addEventListener("lostpointercapture", releaseRun);
 
   const triggerAction = () => {
     if (studentCardShown || sceneTransition) {
@@ -1411,7 +1611,7 @@
 
   let previousTime = 0;
   const renderFrame = (time) => {
-    const deltaTime = previousTime ? Math.min((time - previousTime) / 1000, 0.05) : 0;
+    const deltaTime = previousTime ? Math.min((time - previousTime) / 1000, 0.1) : 0;
     previousTime = time;
 
     if (!gameSection.hidden) {
@@ -1420,13 +1620,13 @@
       const follow = reducedMotion ? 1 : 1 - Math.exp(-deltaTime * 10);
       const cameraLead = activeScene === "campus"
         ? TILE * 4
-        : activeScene === "welcome" && player.y > TILE * 20
-          ? -TILE * 2
+        : activeScene === "welcome"
+          ? (player.y > TILE * 20 ? -TILE * 2 : TILE * 5)
           : 0;
       const targetX = clamp(player.x - VIEW_WIDTH / 2 + cameraLead, 0, MAP_WIDTH * TILE - VIEW_WIDTH);
       const targetY = clamp(player.y - VIEW_HEIGHT / 2, 0, MAP_HEIGHT * TILE - VIEW_HEIGHT);
-      camera.x += (targetX - camera.x) * follow;
-      camera.y += (targetY - camera.y) * follow;
+      camera.x = Math.round(camera.x + (targetX - camera.x) * follow);
+      camera.y = Math.round(camera.y + (targetY - camera.y) * follow);
       draw(time);
     }
 
